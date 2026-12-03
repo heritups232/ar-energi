@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AR Energi Terbarukan</title>
+<style>
+/* VOICE: ramah, untuk siswa SMA | IDEA: kartu pembangkit dengan penanda masing-masing | PICTURE: tombol Pemindai AR besar
+   COLOUR: biru e-modul #0369A1, hijau toska #0f7b6c, latar putih | TYPE: Poppins | LAYOUT: satu kolom, kartu bergrid */
+:root{--ink:#123;--sub:#4a6670;--blue:#0369A1;--teal:#0f7b6c;--bg:#f4f9fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,"Trebuchet MS",system-ui,sans-serif}
+header{background:linear-gradient(120deg,#0369A1,#0f7b6c);color:#fff;padding:28px max(5vw,16px) 30px}
+header h1{margin:0 0 6px;font-size:clamp(26px,5vw,40px);line-height:1.1}
+header p{margin:0;max-width:640px;opacity:.95}
+main{max-width:1040px;margin:0 auto;padding:22px max(4vw,14px) 40px}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 2px 12px rgba(3,105,161,.08)}
+.steps ol{margin:0;padding-left:20px}.steps li{margin:4px 0}
+.scan{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 24px;border-radius:28px;background:var(--teal);color:#fff;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 4px 14px rgba(15,123,108,.3)}
+.scan svg{width:26px;height:26px}
+h2{font-size:20px;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(3,105,161,.08);display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+.card img{width:72px;height:72px;image-rendering:pixelated;border-radius:4px}
+.card b{font-size:16px;display:block}.card span{font-size:13.5px;color:var(--sub);display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:20px;text-decoration:none;font-weight:700;font-size:14px}
+.ar{background:var(--teal);color:#fff}.d3{background:#e7eef1;color:var(--ink)}
+.note{font-size:14px;color:var(--sub);margin-top:24px}
+.note a{color:var(--blue);font-weight:700}
+@media(max-width:640px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AR Energi Terbarukan</h1>
+  <p>Objek 3D pembangkit listrik dari E-Modul Energi Terbarukan. Setiap objek punya penanda AR sendiri di kotak <i>Ayo Jelajahi AR</i>.</p>
+</header>
+<main>
+  <section class="steps">
+    <ol>
+      <li>Tekan <b>Pemindai AR</b> di HP, lalu izinkan browser memakai kamera.</li>
+      <li>Arahkan kamera ke penanda AR di kotak <i>Ayo Jelajahi AR</i> pada e-modul (di layar laptop atau hasil cetak).</li>
+      <li>Objek yang sesuai dengan penanda terbuka otomatis dan tampil di atas penanda.</li>
+      <li>Geser layar untuk memutar objek, tekan + atau &minus; untuk mengubah ukuran, ketuk bagian objek untuk membaca keterangannya.</li>
+    </ol>
+    <a class="scan" href="pindai.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>Pemindai AR</a>
+  </section>
+  <h2>Pilih objek</h2>
+  <div class="grid" id="list"></div>
+  <p class="note">Mode AR membutuhkan Chrome di Android atau Safari di iPhone, dengan koneksi internet. Di laptop, objek tampil dalam mode 3D. Guru dapat <a href="penanda-cetak.html">mencetak semua penanda</a>.</p>
+</main>
+<script>
+{
+  const OBJ = [["pltmh", "Sistem PLTMH", "Sistem mikrohidro Sungai Elo dari bendung sampai jaringan desa"], ["turbin", "Turbin Air", "Turbin crossflow, nosel, dan aliran air"], ["lab", "Lab Energi & Daya", "PLTMH dengan lab energi potensial, kinetik, dan daya"], ["generator", "Generator", "Rotor, stator, dan induksi elektromagnetik"], ["generator-lab", "Generator Lab", "Generator dengan percobaan efisiensi"], ["plts", "PLTS (Surya)", "Pembangkit Listrik Tenaga Surya"], ["pltb", "PLTB (Angin)", "Pembangkit Listrik Tenaga Bayu"], ["pltbm", "PLTBm (Biomassa)", "Pembangkit Listrik Tenaga Biomassa"], ["pltbg", "PLTBg (Biogas)", "Pembangkit Listrik Tenaga Biogas"], ["pltsa", "PLTSa (Sampah)", "Pembangkit Listrik Tenaga Sampah"], ["pltp", "PLTP (Panas Bumi)", "Pembangkit Listrik Tenaga Panas Bumi"], ["plta", "PLTA (Bendungan)", "Pembangkit Listrik Tenaga Air"]];
+  document.getElementById('list').innerHTML = OBJ.map(o =>
+    '<div class="card"><img src="ar/penanda/' + o[0] + '.png" alt="Penanda AR ' + o[1] + '"><div><b>' + o[1] + '</b><span>' + o[2] + '</span><div class="row">' +
+    '<a class="btn ar" href="' + o[0] + '.html?mode=ar">Mode AR</a><a class="btn d3" href="' + o[0] + '.html">Mode 3D</a></div></div></div>').join('');
+}
+</script>
+</body>
+</html>
