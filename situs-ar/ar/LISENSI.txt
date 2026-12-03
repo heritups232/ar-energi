@@ -1,0 +1,6 @@
+Situs AR E-Modul Energi Terbarukan memakai pustaka sumber terbuka berikut:
+
+- three.js r128 (three.min.js), lisensi MIT, https://threejs.org
+- AR.js 3.4.5 dengan ARToolKit (ar-threex.js, camera_para.dat), lisensi MIT, https://github.com/AR-js-org/AR.js
+
+Penanda AR (penanda-ar.png, penanda-ar.patt) dan ar-core.js dibuat khusus untuk e-modul ini.

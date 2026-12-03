@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generator PLTMH Interaktif 3D</title>
+<style>
+:root{--ink:#1f2d33;--panel:#fbfdff;--line:#b9d2df;--acc:#1f86c7;--hot:#d98a12;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6f1f7;--panel:#22313a;--line:#44606f;--acc:#4cb4f0;--hot:#f0b73a;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e6f1f7;--panel:#22313a;--line:#44606f;--acc:#4cb4f0;--hot:#f0b73a;color-scheme:dark}
+html,body{height:100%;margin:0;background:linear-gradient(#4f9fe0 0%,#a9d3ef 52%,#dfecee 100%);color:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:5px;align-items:center;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:3px 9px 3px 3px;font-size:.7rem;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px #0003}
+.lbl i{font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:.65rem}
+.lbl.q i{background:var(--hot)}
+header{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:12px 16px;pointer-events:none}
+h1{margin:0;font-size:1.25rem;font-weight:800;text-shadow:0 1px 0 #fff8}
+header p{margin:2px 0 0;font-size:.8rem;opacity:.85}
+#prin{position:fixed;left:12px;top:calc(66px + env(safe-area-inset-top,0px));background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.76rem;line-height:1.5;max-width:none;white-space:nowrap;pointer-events:none}
+#prin b{display:block;font-size:.8rem;margin-bottom:3px}
+#prin span{display:flex;gap:6px;align-items:center}
+#prin i{font-style:normal;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:.65rem;font-weight:800;color:#fff;flex:none}
+@media (max-width:760px){#prin{font-size:.66rem;padding:6px 9px;line-height:1.4;top:calc(60px + env(safe-area-inset-top,0px))}#prin i{width:15px;height:15px;font-size:.58rem}}
+#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+#info{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.86rem;line-height:1.45;max-height:34vh;overflow:auto}
+#info b{display:block;font-size:1rem;margin-bottom:2px}
+#info ol,#info ul{margin:4px 0 0;padding-left:18px}
+.bar2{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:4px 0;font-size:.62rem;font-weight:700;color:#fff}
+.bar2 span{display:grid;place-items:center;white-space:nowrap;overflow:hidden}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+button{font:inherit;font-size:.8rem;font-weight:600;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.q{border-color:var(--hot)}button.q.on{background:var(--hot);border-color:var(--hot);color:#fff}
+#tools{position:fixed;right:12px;top:calc(60px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-height:calc(100% - 250px);overflow-y:auto;padding:2px}
+#wl{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px;font-size:.78rem;font-weight:600;display:flex;flex-direction:column;gap:4px;min-width:190px;max-width:270px}
+#wl input{width:100%;accent-color:var(--acc)}
+</style></head><body>
+<canvas id="c"></canvas><div id="labels"></div>
+<header><h1>Generator PLTMH: dari putaran jadi listrik</h1><p>Geser untuk memutar model, cubit atau scroll untuk zoom, ketuk bagian untuk detail.</p></header>
+<div id="prin"><b>Prinsip kerja generator PLTMH</b>
+<span><i style="background:#7a8a96">1</i>Energi mekanik (poros dari turbin)</span>
+<span><i style="background:#c0392b">2</i>Medan magnet berputar (rotor)</span>
+<span><i style="background:#e0952a">3</i>Energi listrik (kumparan stator)</span></div>
+<div id="tools">
+<label id="wl"><span id="vt"></span><input type="range" id="irr" min="0" max="1000" step="50" value="700" aria-label="Debit air"></label>
+<button id="bQ1" class="q">Isi generator: magnet dan kumparan</button>
+<button id="bQ2" class="q">Bagian yang menjadi panas</button>
+<button id="bQ3" class="q">Daya masuk dan daya keluar</button>
+<button id="bPrin" class="on">Prinsip kerja: tampil</button>
+<button id="bLbl" class="on">Label: tampil</button>
+<button id="bInfo" class="on">Keterangan: tampil</button>
+<button id="bFlow" class="on">Aliran listrik: nyala</button>
+<button id="bSpin" class="on">Putaran generator: jalan</button>
+<button id="bExp">Penutup: tertutup</button>
+<button id="bField" class="on">Garis medan magnet: tampil</button>
+</div>
+<div id="bar"><div id="info"></div><div id="chips"></div></div>
+<script src="ar/three.min.js"></script>
+<script src="ar/ar-core.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const hz=Math.PI/2,V3=THREE.Vector3;
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,400);
+scene.fog=new THREE.Fog(0xcfe2ee,90,260);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d9a7c,.95));
+const sun=new THREE.DirectionalLight(0xfff2dc,.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:24,bottom:-24,near:1,far:120});sun.shadow.bias=-.0006;sun.position.set(-18,34,24);scene.add(sun);
+const root=new THREE.Group();scene.add(root);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+const box=(x,y,z)=>new THREE.BoxGeometry(x,y,z),cyl=(a,b,h,n=20)=>new THREE.CylinderGeometry(a,b,h,n);
+const mk=(g,m,p,par,s)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(s)o.scale.set(...s);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+const pk=[],parts={},flows=[],mats={},pl=[];
+const claim=(o,id)=>{o.userData.part=id;pk.push(o)};
+function stex(a,b,n,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,256,256);for(let i=0;i<n;i++){x.fillStyle=b[i%b.length];x.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
+function ctex(rx,ry,base){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<1600;i++){x.fillStyle='rgba('+(110+Math.random()*60|0)+','+(106+Math.random()*60|0)+','+(98+Math.random()*50|0)+','+(Math.random()*.2).toFixed(2)+')';x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*5,1+Math.random()*5)}x.strokeStyle='rgba(55,52,46,.4)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();x.moveTo(0,i*64+1);x.lineTo(256,i*64+1);x.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const sprT=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})();
+const S=2.4,AXY=3.68,W=p=>[p[0]*S,AXY+p[1]*S,p[2]*S];
+const conc=()=>M(0xffffff,{map:ctex(.3,.3,'#bdb9ae'),roughness:1});
+
+/* ---------- lingkungan: lantai rumah pembangkit & dinding ---------- */
+mk(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({map:stex('#8fa86b',['#7d9a5c','#9bb778','#85a26a','#a2bb7e'],3000,40,40),roughness:1}),[0,0,0],root).rotation.x=-hz;
+mk(box(34,1.4,24),conc(),[0,.7,0],root);
+mk(box(34,9,.8),M(0xffffff,{map:stex('#e9e4d6',['#ddd7c6','#f2eee2'],1200,4,2),roughness:.9}),[0,5.9,-10.8],root);
+[-12,12].forEach(x=>mk(box(1.2,9,1.2),conc(),[x,5.9,-10.2],root));mk(box(34,.5,.9),M(0x6a2a1a),[0,10.6,-10.8],root);
+
+/* ---------- generator (geometri sama dengan AR PLTMH) ---------- */
+const T=new THREE.Group();T.position.set(0,AXY,0);T.scale.setScalar(S);root.add(T);
+const housG=new THREE.Group(),statG=new THREE.Group(),rotG=new THREE.Group(),shG=new THREE.Group(),pulG=new THREE.Group(),tpG=new THREE.Group();T.add(housG,statG,rotG,shG,pulG,tpG);
+const housM=new THREE.MeshStandardMaterial({color:0x2f6f9a,metalness:.5,roughness:.4,transparent:false}),capM=M(0x1f4a68,{metalness:.5}),cuMat=M(0xc47a3a,{metalness:.7,roughness:.35}),porcM=M(0x9a5e34,{roughness:.4}),termM=M(0x888f95);
+const poleR=M(0xd23a2e,{metalness:.3}),poleB=M(0x2e5fd2,{metalness:.3}),rotMat=M(0x3a4650,{metalness:.6}),shaftMat=M(0xb7bec4,{metalness:.8,roughness:.25});
+const bearMat=M(0x59656f,{metalness:.6,roughness:.4}),ringMat=M(0xc47a3a,{metalness:.7,roughness:.3}),brushMat=M(0x1d1d1d,{roughness:.9}),excMat=M(0x6f7c86,{metalness:.5}),pulMat=M(0x2f3a42,{metalness:.6}),gpulMat=M(0x2f3a42,{metalness:.6}),beltMat=M(0x1a1a1a,{roughness:.9}),feetMat=M(0x6b7580);
+/* penutup */
+const hc=mk(cyl(.95,.95,2.2,40),housM,[0,0,0],housG);hc.rotation.z=hz;claim(hc,'hous');
+[-1.1,1.1].forEach(x=>{const c=mk(cyl(1.0,1.0,.08,40),capM,[x,0,0],housG);c.rotation.z=hz;claim(c,'hous')});
+for(let i=0;i<6;i++){const r=mk(new THREE.TorusGeometry(.95,.03,6,40),capM,[-.9+i*.36,0,0],housG);r.rotation.y=hz;claim(r,'hous')}
+for(let i=-1;i<=1;i+=2){const f=mk(box(.04,.3,.5),M(0xe0b020),[.55,.2,i*.9],housG);f.rotation.x=0;claim(f,'hous')}
+const tb=mk(box(.7,.35,.7),termM,[0,1.1,0],housG);claim(tb,'term');[-.2,0,.2].forEach(z=>{const b=mk(cyl(.04,.06,.35,10),porcM,[0,1.45,z],housG);claim(b,'term')});
+/* kumparan stator */
+const rods=[];for(let k=0;k<12;k++){const a=k*Math.PI/6,r=mk(box(1.5,.09,.09),cuMat,[0,Math.cos(a)*.76,Math.sin(a)*.76],statG);r.rotation.x=a;claim(r,'stator');rods.push(r)}
+[-.75,.75].forEach(x=>{const t=mk(new THREE.TorusGeometry(.76,.09,8,32),cuMat,[x,0,0],statG);t.rotation.y=hz;claim(t,'stator')});
+const core=mk(new THREE.CylinderGeometry(.8,.8,1.5,36,1,true),new THREE.MeshStandardMaterial({color:0x4a525a,metalness:.5,side:THREE.DoubleSide,transparent:true,opacity:.5}),[0,0,0],statG);core.rotation.z=hz;claim(core,'stator');
+/* magnet rotor */
+const rc=mk(cyl(.5,.5,1.3,32),rotMat,[0,0,0],rotG);rc.rotation.z=hz;claim(rc,'rotor');
+for(let k=0;k<8;k++){const a=k*Math.PI/4,p=mk(box(1.3,.24,.24),k%2?poleB:poleR,[0,Math.cos(a)*.54,Math.sin(a)*.54],rotG);p.rotation.x=a;claim(p,'rotor')}
+const fieldG=new THREE.Group();rotG.add(fieldG);
+{const fm=new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.75});for(let k=0;k<8;k++){const a0=k*Math.PI/4,a1=(k+1)*Math.PI/4,am=(a0+a1)/2,P=(r,a,x)=>new V3(x,Math.cos(a)*r,Math.sin(a)*r);
+  [-.35,.35].forEach(x=>{const cu=new THREE.CatmullRomCurve3([P(.68,a0,x),P(.86,a0+.1,x),P(.93,am,x),P(.86,a1-.1,x),P(.68,a1,x)]);fieldG.add(new THREE.Mesh(new THREE.TubeGeometry(cu,18,.014,5,false),fm))})}}
+/* poros, bantalan, slip ring */
+const sh=mk(cyl(.09,.09,6.2,14),shaftMat,[-.7,0,0],shG);sh.rotation.z=hz;claim(sh,'shaft');
+const ex1=mk(cyl(.3,.3,.45,22),excMat,[1.65,0,0],shG);ex1.rotation.z=hz;claim(ex1,'brush');
+[1.9,2.12].forEach(x=>{const r=mk(cyl(.18,.18,.14,18),ringMat,[x,0,0],shG);r.rotation.z=hz;claim(r,'brush')});
+[1.9,2.12].forEach(x=>{const h=mk(box(.14,.42,.14),M(0x59656f,{metalness:.5}),[x,.42,0],T);claim(h,'brush');const b=mk(box(.1,.2,.1),brushMat,[x,.2,0],T);claim(b,'brush')});
+[-1.35,1.3].forEach(x=>{const p=mk(box(.5,.5,1.0),feetMat,[x,-.68,0],T);const bh=mk(cyl(.24,.24,.45,20),bearMat,[x,0,0],T);bh.rotation.z=hz;claim(bh,'bear');const bb=mk(box(.34,.4,.5),bearMat,[x,-.3,0],T);claim(bb,'bear');const gc=mk(cyl(.07,.07,.2,8),M(0xe0b020),[x,.28,0],T);claim(gc,'bear')});
+[-.7,.7].forEach(x=>mk(box(.8,.14,1.5),feetMat,[x,-.88,0],T));
+/* pulley, sabuk */
+const gp=mk(cyl(.35,.35,.4,22),gpulMat,[-1.8,0,0],pulG);gp.rotation.z=hz;claim(gp,'pul');const gpr=mk(new THREE.TorusGeometry(.35,.03,6,22),M(0xd9482b),[-1.8,0,0],pulG);gpr.rotation.y=hz;
+const tp=mk(cyl(.8,.8,.45,36),pulMat,[-3.5,0,0],tpG);tp.rotation.z=hz;claim(tp,'pul');const tpr=mk(new THREE.TorusGeometry(.8,.04,6,36),M(0xd9482b),[-3.5,0,0],tpG);tpr.rotation.y=hz;
+const b1=mk(box(1.76,.03,.3),beltMat,[-2.65,.575,0],T),b2=mk(box(1.76,.03,.3),beltMat,[-2.65,-.575,0],T);b1.rotation.z=-.259;b2.rotation.z=.259;claim(b1,'pul');claim(b2,'pul');
+const sh2=mk(cyl(.09,.09,1,12),shaftMat,[-4.2,0,0],tpG);sh2.rotation.z=hz;
+/* panel keluaran & kabel */
+{const cb=M(0xdfe5ea,{metalness:.3,roughness:.5});mk(box(1.3,2.0,.5),cb,[.5,.05,-4.1],T);mk(box(1.1,1.6,.04),M(0x6d7a82),[.5,.05,-3.83],T);
+ const dm=M(0x2fff9a,{emissive:0x1fe07a,emissiveIntensity:.7});mk(box(.5,.3,.03),dm,[.5,.5,-3.8],T);[[.15,0xff3b30],[.5,0xffcc00],[.85,0x34c759]].forEach(a=>{const lm=M(a[1],{emissive:a[1],emissiveIntensity:.7});mk(new THREE.SphereGeometry(.07,8,8),lm,[a[0],.1,-3.8],T)});
+ const cab=new THREE.CatmullRomCurve3([[0,1.5,0],[0,2.2,-.3],[0,2.2,-3.0],[.3,1.5,-3.9],[.4,1.08,-4.1]].map(p=>new V3(...p)));const t=new THREE.Mesh(new THREE.TubeGeometry(cab,40,.07,6,false),M(0x33383c));t.castShadow=true;T.add(t);claim(t,'term');
+ const dots=[];for(let i=0;i<6;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.1*S*.5,8,8),new THREE.MeshBasicMaterial({color:0xffd23a}));root.add(d);dots.push({d,t:i/6})}flows.push({c:new THREE.CatmullRomCurve3([[0,1.5,0],[0,2.2,-.3],[0,2.2,-3.0],[.3,1.5,-3.9],[.4,1.08,-4.1]].map(p=>new V3(...W(p)))),dots,speed:.3})}
+/* arus induksi di kumparan */
+const cur=[];[-.75,.75].forEach(x=>{for(let i=0;i<10;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:0xffe08a}));T.add(d);cur.push({d,a:i/10*Math.PI*2,x})}});
+
+/* ---------- bagian yang bisa dipilih ---------- */
+const PD={
+ hous:['Penutup (casing) generator','Penutup baja berwarna biru yang melindungi bagian dalam generator, menyalurkan panas keluar lewat sirip, dan menopang bantalan. Tekan tombol Penutup untuk membukanya.',[0,AXY+1,0,13]],
+ stator:['Kumparan stator (tembaga)','Kumparan tembaga yang diam di dalam penutup. Ketika medan magnet rotor menyapunya, di kumparan ini timbul tegangan listrik. Batang-batang tembaga dan cincin ujung adalah bagian dari kumparan itu.',[0,AXY,0,9]],
+ rotor:['Magnet rotor (kutub N dan S)','Rotor membawa delapan kutub magnet yang dipasang bergantian: merah kutub utara (N), biru kutub selatan (S). Rotor ikut berputar bersama poros, sehingga medan magnetnya ikut berputar.',[0,AXY,0,9]],
+ shaft:['Poros','Poros baja yang menerima putaran dari pulley dan memutar rotor. Bagian yang masuk ke bantalan disebut jurnal.',[0,AXY,0,12]],
+ bear:['Bantalan','Bantalan menahan poros agar tetap berada di tengah dan berputar halus. Di dalamnya ada pelumas (gemuk), tetapi masih ada gesekan sehingga bantalan cenderung menjadi hangat.',[-3.2,AXY-.5,0,9]],
+ brush:['Sikat arang dan slip ring','Sikat arang menempel pada cincin tembaga (slip ring) yang berputar untuk memberi arus kecil ke elektromagnet rotor. Karena saling bergesekan, bagian ini ikut menjadi panas dan sikatnya perlahan aus.',[5,AXY,0,8]],
+ pul:['Pulley dan sabuk','Pulley besar di poros turbin memutar pulley kecil di poros generator lewat sabuk, sehingga generator berputar lebih cepat. Gesekan sabuk dengan alur pulley dan sedikit selip menghasilkan panas.',[-6.6,AXY,0,11]],
+ term:['Kotak terminal dan kabel','Tempat keluaran listrik tiga fase generator disambungkan ke kabel menuju panel pengatur (ELC). Titik kuning adalah listrik yang mengalir keluar.',[0,AXY+3.6,0,9]]
+};
+Object.keys(PD).forEach(id=>{const g=new THREE.Group();T.add(g);g.userData={id,name:PD[id][0],desc:PD[id][1],f:PD[id][2]};parts[id]=g});
+mats.hous=[housM,capM];mats.stator=[cuMat];mats.rotor=[poleR,poleB,rotMat];mats.shaft=[shaftMat];mats.bear=[bearMat];mats.brush=[ringMat,brushMat,excMat];mats.pul=[pulMat,gpulMat,beltMat];mats.term=[termM,porcM];
+
+/* uap panas (hanya pada tampilan bagian panas) */
+function plume(n,sz,x,y,z,col){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const p=new THREE.Points(g,new THREE.PointsMaterial({color:col,size:sz,map:sprT,transparent:true,opacity:.55,depthWrite:false}));p.frustumCulled=false;root.add(p);const q={p,n,x,y,z};pl.push(q)}
+[[-1.35,.3,0],[1.3,.3,0],[-2.65,.7,0],[2.0,.5,0]].forEach(a=>{const w=W(a);plume(14,1.1,w[0],w[1],w[2],0xff8a3a)});
+
+/* ---------- label ---------- */
+const lbls=[],tmpL=[];let ln=0,lblOn=true,mode=0,paused=false,exG=0,ex=0,fieldOn=true,flowOn=true;
+function addLbl(txt,pos,cat,id,desc,fn){const d=document.createElement('div');d.className='lbl'+(cat?' q':'');d.innerHTML='<i>'+(cat?'&bull;':++ln)+'</i><span>'+txt+'</span>';d.onclick=()=>id?select(id,true):showInfo(txt.replace(/<[^>]*>/g,''),desc||'');$('labels').appendChild(d);const l={d,pos:new V3(...W(pos)),cat,fn};lbls.push(l);if(fn)tmpL.push(l);return l}
+addLbl('Penutup generator',[0,1.1,.9],0,'hous');addLbl('Kumparan stator',[0,.55,-.75],0,'stator');addLbl('Magnet rotor',[0,-.1,.85],0,'rotor');addLbl('Poros',[-.7,.15,.1],0,'shaft');addLbl('Bantalan',[-1.35,.5,0],0,'bear');addLbl('Sikat & slip ring',[2.0,.75,0],0,'brush');addLbl('Pulley & sabuk',[-2.65,.95,0],0,'pul');addLbl('Kotak terminal',[0,1.7,0],0,'term');
+addLbl('Dari turbin: energi mekanik',[-4.2,.5,0],0,null,'Poros turbin membawa energi mekanik dari air. Sabuk dan pulley meneruskannya ke generator.');
+addLbl('Ke panel ELC',[.5,1.35,-4.1],0,null,'Listrik dari generator mengalir lewat kabel ke panel ELC, lalu ke trafo dan jaringan desa.');
+addLbl('Magnet kutub utara (N)',[0,.85,.6],'m1',null,'Kutub utara magnet (merah). Medan magnet keluar dari kutub N.');
+addLbl('Magnet kutub selatan (S)',[0,.35,-.9],'m1',null,'Kutub selatan magnet (biru). Medan magnet kembali masuk ke kutub S. Kutub N dan S dipasang bergantian di sekeliling rotor.');
+addLbl('Kumparan tembaga',[0,.85,-.76],'m1','stator');addLbl('Garis medan magnet',[.35,.88,.2],'m1',null,'Garis kuning menggambarkan medan magnet yang keluar dari kutub N, melewati kumparan, dan masuk ke kutub S. Garis ini ikut berputar bersama rotor.');
+addLbl('Arus induksi',[.75,.2,.76],'m1',null,'Titik oranye menggambarkan arus listrik yang timbul di kumparan karena medan magnet berubah-ubah (hukum Faraday).');
+const T1=addLbl('',[-1.35,.55,0],'m2','bear',null,()=>'Bantalan penggerak ±'+Math.round(tmpv().bear)+' °C');
+addLbl('',[1.3,.55,0],'m2','bear',null,()=>'Bantalan ujung ±'+Math.round(tmpv().bear-4)+' °C');
+addLbl('',[-2.65,.95,0],'m2','pul',null,()=>'Sabuk dan pulley ±'+Math.round(tmpv().belt)+' °C');
+addLbl('',[2.0,.8,0],'m2','brush',null,()=>'Sikat dan slip ring ±'+Math.round(tmpv().brush)+' °C');
+addLbl('',[0,.1,.95],'m2','rotor',null,()=>'Rotor (gesekan udara) ±'+Math.round(tmpv().wind)+' °C');
+addLbl('',[0,.9,-.76],'m2','stator',null,()=>'Kumparan ±'+Math.round(tmpv().coil)+' °C (bukan gesekan: hambatan listrik)');
+addLbl('Rugi sabuk',[-2.65,-.85,0],'m3',null,'Gesekan sabuk dan selip kecil pada pulley mengubah sebagian daya menjadi panas.');
+addLbl('Rugi bantalan',[-1.35,-.55,.6],'m3',null,'Gesekan bantalan mengubah sebagian daya putar menjadi panas.');
+addLbl('Rugi tembaga (I kuadrat R)',[0,.95,-.8],'m3',null,'Kawat tembaga punya hambatan. Arus yang mengalir memanaskannya, dan panasnya sebanding dengan kuadrat arus.');
+addLbl('Rugi inti besi',[0,-.95,0],'m3',null,'Medan magnet yang berubah-ubah memanaskan inti besi stator (histeresis dan arus pusar).');
+addLbl('Rugi angin dan eksitasi',[1.95,.8,0],'m3',null,'Udara yang bergesekan dengan rotor, serta daya kecil untuk elektromagnet rotor dan gesekan sikat.');
+addLbl('Daya listrik keluar',[.4,1.45,-4.0],'m3',null,'Daya listrik di terminal generator, setelah semua rugi diperhitungkan.');
+
+/* ---------- informasi ---------- */
+const showInfo=(t,d)=>{$('info').innerHTML='<b>'+t+'</b>'+d;$('info').style.display='';$('bInfo').classList.add('on');$('bInfo').textContent='Keterangan: tampil'};
+const fl=()=>(+$('irr').value)/1000,fx=n=>n.toFixed(1).replace('.',',');
+function eng(){const f=fl(),Q=f*200,P=9.81*(Q/1000)*18,P1=P*.75,P2=P1*.95,P3=P2*.88;return{Q,P,P1,P2,P3}}
+function tmpv(){const f=fl(),hf=.2+.8*f;return{bear:30+42*hf,belt:30+30*hf,brush:30+35*hf,wind:30+14*hf,coil:30+60*f*f}}
+function m1Info(){showInfo('Isi generator: magnet dan kumparan','<b style="display:inline">Apa yang ada di dalam generator?</b> Generator punya dua bagian utama: bagian yang <b style="display:inline">berputar</b> membawa magnet (rotor), dan bagian yang <b style="display:inline">diam</b> membawa kumparan tembaga (stator).<ul><li><b style="display:inline">Magnet.</b> Setelah penutup biru terangkat, rotor bergeser ke depan. Di sekelilingnya ada delapan kutub magnet yang dipasang bergantian: merah kutub utara (N), biru kutub selatan (S).</li><li><b style="display:inline">Kumparan.</b> Batang dan cincin berwarna tembaga yang menyala keemasan di dalam stator adalah kumparan. Ia tidak ikut berputar.</li><li><b style="display:inline">Bagaimana jadi listrik?</b> Rotor berputar, sehingga medan magnet (garis kuning) terus menyapu kumparan. Medan magnet yang berubah-ubah di sekitar kumparan menimbulkan tegangan (hukum Faraday). Titik oranye adalah arus yang mengalir.</li></ul>Tanpa magnet yang berputar atau tanpa kumparan, listrik tidak terbentuk. Pada generator ini magnetnya sebenarnya elektromagnet yang diberi arus kecil lewat slip ring.<br><small>Tahan putaran lewat tombol Putaran generator lalu putar kamera untuk memeriksa tiap kutub.</small>')}
+function m2Info(){const t=tmpv();showInfo('Bagian yang menjadi panas','<b style="display:inline">Panas muncul di tempat dua benda bergesekan.</b> Bagian yang menyala oranye sampai merah bergesekan saat generator berputar. Makin cepat putaran (geser slider debit), makin hangat.<ul><li><b style="display:inline">Bantalan.</b> Poros berputar di dalam bantalan. Walau berpelumas, tetap ada gesekan: ±'+Math.round(t.bear)+' °C.</li><li><b style="display:inline">Sabuk dan pulley.</b> Sabuk menekan alur pulley dan sedikit selip: ±'+Math.round(t.belt)+' °C.</li><li><b style="display:inline">Sikat arang dan slip ring.</b> Sikat menempel pada cincin yang berputar: ±'+Math.round(t.brush)+' °C.</li><li><b style="display:inline">Rotor dan udara.</b> Udara yang bergesekan dengan rotor ikut menghangatkan: ±'+Math.round(t.wind)+' °C.</li></ul><b style="display:inline">Pembanding:</b> kumparan (kuning) juga panas, tetapi bukan karena gesekan. Panas itu timbul karena arus mengalir melalui kawat yang punya hambatan.<br><small>Suhu di atas hanya perkiraan untuk ilustrasi.</small>')}
+function m3Info(){const e=eng(),pc=v=>e.P>0?Math.round(v/e.P*100):100,w=v=>(e.P>0?v/e.P*100:100)+'%';
+ const row=(n,v,c)=>'<div style="display:flex;justify-content:space-between;font-size:.74rem"><span>'+n+'</span><span>'+fx(v)+' kW</span></div><div class="bar2"><span style="background:'+c+';width:'+w(v)+'">'+pc(v)+'%</span></div>';
+ showInfo('Daya masuk dan daya keluar','Air yang masuk membawa daya, tetapi listrik yang keluar lebih kecil. Mari ikuti daya langkah demi langkah (debit '+fx(e.Q)+' L/s, nilai perkiraan):'+row('Daya air masuk',e.P,'#2f9bd8')+row('Daya poros turbin (setelah rugi turbin 25%)',e.P1,'#2fb7c9')+row('Daya poros generator (setelah rugi sabuk 5%)',e.P2,'#7a8a96')+row('Daya listrik keluar (setelah rugi generator 12%)',e.P3,'#e0952a')+'<b style="display:inline">Mengapa makin kecil?</b> Setiap perpindahan energi selalu menyisakan rugi: gesekan (bantalan, sabuk, sikat, udara), hambatan kawat tembaga, dan pemanasan inti besi oleh medan magnet yang berubah. Rugi itu menjadi kalor (dan sedikit bunyi), bukan hilang. Jumlah energi tetap sama, tetapi tidak semuanya menjadi listrik. Dari '+fx(e.P)+' kW daya air, yang sampai sebagai listrik sekitar '+fx(e.P3)+' kW.')}
+function hud(){const e=eng();$('vt').textContent='Debit '+fx(e.Q)+' L/s · daya air '+fx(e.P)+' kW · listrik '+fx(e.P3)+' kW';lbls.forEach(l=>{if(l.fn)l.d.querySelector('span').textContent=l.fn()});if(mode==2)m2Info();if(mode==3)m3Info()}
+
+/* ---------- kamera & interaksi ---------- */
+let yaw=.6,pitch=.28,zoom=22,yawG=.6,pitchG=.28,zoomG=innerWidth<innerHeight?40:22;const tgt=new V3(0,AXY,0),tgtG=tgt.clone();let sel=null,moved=0,lx=0,ly=0,pd=0;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const cv=$('c'),ptr=new Map(),pdist=()=>{const a=[...ptr.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);lx=e.clientX;ly=e.clientY;moved=0;if(ptr.size==2)pd=pdist()});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const d=pdist();zoomG=Math.min(70,Math.max(5,zoomG*pd/d));pd=d;moved=99;return}
+ const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){yawG+=dx*.008;pitchG=Math.min(1.45,Math.max(.02,pitchG+dy*.005))}});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(moved<6&&ptr.size==0)onPick(e)});cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomG=Math.min(70,Math.max(5,zoomG*(1+e.deltaY*.001)))},{passive:false});
+const ray=new THREE.Raycaster();
+function onPick(e){ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),cam);const h=ray.intersectObjects(pk).find(h=>h.object.userData.part);if(h){setMode(0);select(h.object.userData.part,true)}}
+function select(id,fly){sel=id;const p=parts[id];showInfo(p.userData.name,p.userData.desc);document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.id==id));
+ if(fly){const f=p.userData.f;tgtG.set(f[0],f[1],f[2]);zoomG=f[3]*(innerWidth<innerHeight?1.7:1)}}
+Object.keys(PD).forEach(id=>{const b=document.createElement('button');b.textContent=PD[id][0].split(' (')[0];b.dataset.id=id;b.onclick=()=>{setMode(0);select(id,true)};$('chips').appendChild(b)});
+function openCover(on){exG=on?1:0;$('bExp').classList.toggle('on',!!exG);$('bExp').textContent='Penutup: '+(exG?'terbuka':'tertutup')}
+function setMode(m){mode=m;['bQ1','bQ2','bQ3'].forEach((id,i)=>$(id).classList.toggle('on',m==i+1));if(m)document.querySelectorAll('#chips button').forEach(b=>b.classList.remove('on'));if(m)sel=null}
+$('bQ1').onclick=()=>{setMode(1);openCover(true);m1Info();tgtG.set(0,AXY+.4,3.6);zoomG=(innerWidth<innerHeight?1.7:1)*21;yawG=.55;pitchG=.3};
+$('bQ2').onclick=()=>{setMode(2);openCover(false);m2Info();tgtG.set(-.8,AXY,0);zoomG=(innerWidth<innerHeight?1.7:1)*14;yawG=.5;pitchG=.2};
+$('bQ3').onclick=()=>{setMode(3);openCover(false);m3Info();tgtG.set(-1,AXY+.4,-1);zoomG=(innerWidth<innerHeight?1.7:1)*20;yawG=.5;pitchG=.25};
+$('bPrin').onclick=e=>{const p=$('prin'),s=p.style.display==='none';p.style.display=s?'':'none';e.target.classList.toggle('on',s);e.target.textContent='Prinsip kerja: '+(s?'tampil':'sembunyi')};
+$('bLbl').onclick=e=>{lblOn=!lblOn;e.target.classList.toggle('on',lblOn);e.target.textContent='Label: '+(lblOn?'tampil':'sembunyi')};
+$('bInfo').onclick=e=>{const s=$('info').style.display==='none';$('info').style.display=s?'':'none';e.target.classList.toggle('on',s);e.target.textContent='Keterangan: '+(s?'tampil':'sembunyi')};
+$('bFlow').onclick=e=>{flowOn=!flowOn;e.target.classList.toggle('on',flowOn);e.target.textContent='Aliran listrik: '+(flowOn?'nyala':'mati')};
+$('bSpin').onclick=e=>{paused=!paused;e.target.classList.toggle('on',!paused);e.target.textContent='Putaran generator: '+(paused?'ditahan':'jalan')};
+$('bExp').onclick=()=>{openCover(!exG);if(exG&&!mode){tgtG.set(0,AXY+.4,3.6);zoomG=(innerWidth<innerHeight?1.7:1)*21}};
+$('bField').onclick=e=>{fieldOn=!fieldOn;e.target.classList.toggle('on',fieldOn);e.target.textContent='Garis medan magnet: '+(fieldOn?'tampil':'sembunyi')};
+$('irr').oninput=hud;hud();select('rotor',true);
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock(),vt=new V3(),em=(m,h,i)=>{m.emissive.setHex(h);m.emissiveIntensity=i};
+const hc1=new THREE.Color(),hc2=new THREE.Color(0xffd23a),hc3=new THREE.Color(0xff2a00);
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,f=fl(),act=flowOn&&f>0;
+ yaw+=(yawG-yaw)*.1;pitch+=(pitchG-pitch)*.1;zoom+=(zoomG-zoom)*.1;tgt.lerp(tgtG,.1);
+ cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pitch)*zoom,tgt.y+Math.sin(pitch)*zoom,tgt.z+Math.cos(yaw)*Math.cos(pitch)*zoom);cam.lookAt(tgt);
+ sun.target.position.copy(tgt);
+ ex+=(exG-ex)*.08;housG.position.y=ex*2.2;rotG.position.z=ex*3.2;rotG.position.y=ex*.2;
+ housM.transparent=ex>.02;housM.opacity=ex>.02?Math.max(.25,1-ex*.75):1;housM.depthWrite=!(ex>.02);housM.needsUpdate=true;
+ let w=0;if(!paused&&f>0){w=dt*(.6+f*7);rotG.rotation.x+=w;shG.rotation.x+=w;tpG.rotation.x+=w/2.3;pulG.rotation.x+=w}
+ fieldG.visible=fieldOn&&(mode==1||mode==0&&ex>.5);
+ flows.forEach(fw=>fw.dots.forEach(o=>{o.d.visible=act;if(act){o.t=(o.t+dt*fw.speed*(.3+f*1.2)*.5)%1;o.d.position.copy(fw.c.getPoint(o.t))}}));
+ cur.forEach(o=>{o.d.visible=act&&(mode==1||ex>.5||mode==0&&sel=='stator');if(o.d.visible){o.a+=dt*(.8+f*5);o.d.position.set(o.x,Math.cos(o.a)*.76,Math.sin(o.a)*.76)}});
+ /* penyalaan */
+ const pul=.55+.45*Math.sin(t*5),hf=.2+.8*f;
+ Object.keys(mats).forEach(k=>mats[k].forEach(m=>em(m,0,0)));
+ if(sel&&mats[sel])mats[sel].forEach(m=>em(m,0x6a5a00,.5*pul));
+ if(mode==1){em(poleR,0xd23a2e,.5+.35*pul);em(poleB,0x2e5fd2,.55+.35*pul);em(cuMat,0xffc34a,.45+.3*pul)}
+ if(mode==2){hc1.copy(hc2).lerp(hc3,hf);const hx=hc1.getHex(),it=.35+.55*hf*(.8+.2*pul);[bearMat,beltMat,pulMat,gpulMat,ringMat,brushMat,shaftMat].forEach(m=>em(m,hx,it));em(rotMat,hx,.15+.25*hf);em(cuMat,0xffe066,.25+.45*f*f)}
+ if(mode==3){[bearMat,beltMat,pulMat,gpulMat,ringMat].forEach(m=>em(m,0xff7a1a,.25+.2*pul));em(cuMat,0xffb347,.3+.2*pul)}
+ pl.forEach(q=>{const a=q.p.geometry.attributes.position;for(let i=0;i<q.n;i++){const u=(i/q.n+t*.18)%1;a.setXYZ(i,q.x+Math.sin(u*6+i)*u*.9,q.y+u*2.4,q.z+Math.cos(u*5+i)*u*.9)}a.needsUpdate=true;q.p.geometry.setDrawRange(0,mode==2?Math.floor(q.n*Math.min(1,.3+hf)):0)});
+ lbls.forEach(l=>{vt.copy(l.pos).project(cam);const s=lblOn&&vt.z<1&&(!l.cat||l.cat=='m'+mode);l.d.style.display=s?'':'none';if(s)l.d.style.transform='translate('+((vt.x*.5+.5)*innerWidth)+'px,'+((-vt.y*.5+.5)*innerHeight)+'px) translate(-50%,-100%)'});
+ R.render(scene,cam)})();
+</script></body></html>

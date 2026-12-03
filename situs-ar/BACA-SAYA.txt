@@ -1,0 +1,12 @@
+SITUS AR E-MODUL ENERGI TERBARUKAN
+==================================
+Unggah SEMUA isi folder ini (bukan foldernya) ke repository GitHub, lalu aktifkan GitHub Pages.
+Langkah lengkapnya ada di PANDUAN_AKTIVASI.txt, bagian "Pasang situs AR".
+
+Isi:
+- pindai.html           Pemindai AR: kamera HP membaca penanda lalu membuka objek yang sesuai
+- index.html            daftar 12 objek beserta penandanya, tombol Mode AR dan Mode 3D
+- penanda-cetak.html    halaman untuk mencetak 12 penanda AR
+- pltmh.html dan 11 file .html lain   objek 3D dengan Mode AR (kamera)
+- ar/                   pustaka AR (jangan diubah)
+- ar/penanda/           gambar dan pola penanda unik setiap objek (jangan diubah)

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penanda AR untuk dicetak</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Poppins,"Trebuchet MS",system-ui,sans-serif;color:#123;background:#fff}
+.wrap{max-width:19cm;margin:0 auto;padding:1cm}
+h1{font-size:22px;margin:0 0 4px}p{margin:0 0 10px;color:#4a6670}
+.bar{display:flex;gap:8px;margin:8px 0 18px}.bar button{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#0f7b6c;color:#fff;font:700 15px inherit;cursor:pointer}
+.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:.7cm .5cm}
+figure{margin:0;text-align:center;font-size:12.5px;color:#123;break-inside:avoid}
+figure b{display:block;font-size:13px}
+img{display:block;width:5cm;height:5cm;margin:0 auto 4px;image-rendering:pixelated}
+@media print{.bar,.hint{display:none}.wrap{padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Penanda AR E-Modul Energi Terbarukan</h1>
+  <p class="hint">Setiap objek punya penanda sendiri. Cetak tanpa diperkecil (skala 100%) di kertas putih tanpa kilap, lalu pindai dengan Pemindai AR.</p>
+  <div class="bar"><button type="button" id="print">Cetak halaman ini</button></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+<script>
+{
+  const OBJ = [["pltmh", "Sistem PLTMH", "Sistem mikrohidro Sungai Elo dari bendung sampai jaringan desa"], ["turbin", "Turbin Air", "Turbin crossflow, nosel, dan aliran air"], ["lab", "Lab Energi & Daya", "PLTMH dengan lab energi potensial, kinetik, dan daya"], ["generator", "Generator", "Rotor, stator, dan induksi elektromagnetik"], ["generator-lab", "Generator Lab", "Generator dengan percobaan efisiensi"], ["plts", "PLTS (Surya)", "Pembangkit Listrik Tenaga Surya"], ["pltb", "PLTB (Angin)", "Pembangkit Listrik Tenaga Bayu"], ["pltbm", "PLTBm (Biomassa)", "Pembangkit Listrik Tenaga Biomassa"], ["pltbg", "PLTBg (Biogas)", "Pembangkit Listrik Tenaga Biogas"], ["pltsa", "PLTSa (Sampah)", "Pembangkit Listrik Tenaga Sampah"], ["pltp", "PLTP (Panas Bumi)", "Pembangkit Listrik Tenaga Panas Bumi"], ["plta", "PLTA (Bendungan)", "Pembangkit Listrik Tenaga Air"]];
+  document.getElementById('sheet').innerHTML = OBJ.map(o =>
+    '<figure><img src="ar/penanda/' + o[0] + '.png" alt="Penanda AR ' + o[1] + '"><b>' + o[1] + '</b>5 cm</figure>').join('');
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+}
+</script>
+</body>
+</html>

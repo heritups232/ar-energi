@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLTMH Interaktif 3D</title>
+<style>
+:root{--ink:#1f2d33;--panel:#fbfdff;--line:#b9d2df;--acc:#1f86c7;--hot:#d98a12;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6f1f7;--panel:#22313a;--line:#44606f;--acc:#4cb4f0;--hot:#f0b73a;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e6f1f7;--panel:#22313a;--line:#44606f;--acc:#4cb4f0;--hot:#f0b73a;color-scheme:dark}
+html,body{height:100%;margin:0;background:linear-gradient(#4f9fe0 0%,#a9d3ef 52%,#dfecee 100%);color:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:5px;align-items:center;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:3px 9px 3px 3px;font-size:.7rem;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px #0003}
+.lbl i{font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:.65rem}
+header{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:12px 16px;pointer-events:none}
+h1{margin:0;font-size:1.25rem;font-weight:800;text-shadow:0 1px 0 #fff8}
+header p{margin:2px 0 0;font-size:.8rem;opacity:.85}
+#prin{position:fixed;left:12px;top:calc(66px + env(safe-area-inset-top,0px));background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.76rem;line-height:1.5;max-width:210px;pointer-events:none}
+#prin b{display:block;font-size:.8rem;margin-bottom:3px}
+#prin span{display:flex;gap:6px;align-items:center}
+#prin i{font-style:normal;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:.65rem;font-weight:800;color:#fff;flex:none}
+@media (max-width:760px){#prin{display:none}}
+#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+#info{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.88rem;line-height:1.45;max-height:30vh;overflow:auto}
+#info b{display:block;font-size:1rem;margin-bottom:2px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+button{font:inherit;font-size:.8rem;font-weight:600;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#tools{position:fixed;right:12px;top:calc(60px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-height:calc(100% - 250px);overflow-y:auto;padding:2px}
+#wl{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px;font-size:.78rem;font-weight:600;display:flex;flex-direction:column;gap:4px;min-width:190px;max-width:260px}
+#wl input{width:100%;accent-color:var(--acc)}
+</style></head><body>
+<canvas id="c"></canvas><div id="labels"></div>
+<header><h1>PLTMH: air sungai jadi listrik desa</h1><p>Geser untuk memutar, cubit atau scroll untuk zoom, ketuk bagian untuk detail.</p></header>
+<div id="prin"><b>Prinsip kerja PLTMH</b>
+<span><i style="background:#2f9bd8">1</i>Energi potensial air (head)</span>
+<span><i style="background:#7a8a96">2</i>Energi mekanik (turbin)</span>
+<span><i style="background:#e0952a">3</i>Energi listrik (generator)</span></div>
+<div id="tools">
+<label id="wl"><span id="vt"></span><input type="range" id="irr" min="0" max="1000" step="50" value="700" aria-label="Debit air"></label>
+<button id="bStep">Langkah proses ▶</button>
+<button id="bLbl" class="on">Label: tampil</button>
+<button id="bInfo" class="on">Keterangan: tampil</button>
+<button id="bFlow" class="on">Aliran air &amp; listrik: nyala</button>
+<button id="bX">Tampak dalam: mati</button>
+<button id="bDet">Detail generator</button>
+<button id="bExp">Bongkar generator</button>
+</div>
+<div id="bar"><div id="info"></div><div id="chips"></div></div>
+<script src="ar/three.min.js"></script>
+<script src="ar/ar-core.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const hz=Math.PI/2,V3=THREE.Vector3;
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.5,760);
+scene.fog=new THREE.Fog(0xcfe2ee,180,560);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d9a7c,.95));
+const sun=new THREE.DirectionalLight(0xfff2dc,.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:55,bottom:-55,near:1,far:300});sun.shadow.bias=-.0006;scene.add(sun);scene.add(sun.target);
+const root=new THREE.Group();scene.add(root);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+const box=(x,y,z)=>new THREE.BoxGeometry(x,y,z),cyl=(a,b,h,n=18)=>new THREE.CylinderGeometry(a,b,h,n);
+const parts={},pk=[],flows=[],glow=[],regs=[];
+const mk=(g,m,p,par,s)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(s)o.scale.set(...s);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+const mw=(g,m,p,par,s)=>mk(g,m,[p[0]-par.position.x,p[1]-par.position.y,p[2]-par.position.z],par,s);
+const claim=(o,p)=>o.traverse(m=>{if(m.isMesh){pk.push(m);m.userData.part=p}});
+function part(id,name,desc,pos,f){const g=new THREE.Group();g.position.set(...pos);g.userData={id,name,desc,f};root.add(g);parts[id]=g;return g}
+const an=(par,x,y,z)=>{const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);return o};
+const reg=(m,o)=>{regs.push(Object.assign({m,b:m.opacity<1?m.opacity:1},o));return m};
+function bar(a,b,r,m,par){const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),L=d.length();const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,5),m);o.position.copy(A.clone().add(B).multiplyScalar(.5)).sub(par.position);o.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());par.add(o);return o}
+function seg(a,b,r1,r2,m,par,n){const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),L=d.length();const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,L,n||14),m);o.position.copy(A.clone().add(B).multiplyScalar(.5)).sub(par.position);o.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());o.castShadow=o.receiveShadow=true;par.add(o);return o}
+const BLU=0x4cc3ff,ORG=0xff8a2a,GRY=0xd5d5d5;
+const stl=()=>M(0x59656f,{metalness:.6,roughness:.4}),conc=()=>M(0xb4b0a6,{roughness:1}),wh=()=>M(0xeceeec,{roughness:.5}),ins=()=>M(0xd9d6c8),cuM=()=>M(0xc47a3a,{metalness:.7,roughness:.35}),porc=()=>M(0x9a5e34,{roughness:.4});
+
+/* ---------- tekstur ---------- */
+function corrTex(rx,ry,base){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,64);for(let i=0;i<256;i+=8){const g=x.createLinearGradient(i,0,i+8,0);g.addColorStop(0,'rgba(0,0,0,.2)');g.addColorStop(.5,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(0,0,0,.2)');x.fillStyle=g;x.fillRect(i,0,8,64)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+function slatTex(){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#1d2327';x.fillRect(0,0,32,32);x.fillStyle='#55626d';for(let y=0;y<32;y+=8)x.fillRect(0,y,32,3);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(14,3);return t}
+function stex(a,b,n,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,256,256);for(let i=0;i<n;i++){x.fillStyle=b[i%b.length];x.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
+function ctex(rx,ry,base){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+ for(let i=0;i<1600;i++){x.fillStyle='rgba('+(110+Math.random()*60|0)+','+(106+Math.random()*60|0)+','+(98+Math.random()*50|0)+','+(Math.random()*.2).toFixed(2)+')';x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*5,1+Math.random()*5)}
+ x.strokeStyle='rgba(55,52,46,.4)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();x.moveTo(0,i*64+1);x.lineTo(256,i*64+1);x.stroke()}
+ x.beginPath();x.moveTo(1,0);x.lineTo(1,256);x.moveTo(129,0);x.lineTo(129,256);x.stroke();
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
+function wTex(rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#3a8fc2';x.fillRect(0,0,256,256);
+ for(let i=0;i<240;i++){x.strokeStyle='rgba(255,255,255,'+(.05+Math.random()*.14).toFixed(2)+')';x.lineWidth=1+Math.random()*2;x.beginPath();const px=Math.random()*220,py=Math.random()*256;x.moveTo(px,py);x.quadraticCurveTo(px+10,py-3,px+22+Math.random()*12,py);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const wM=(t,o)=>new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.15,metalness:.2,transparent:true,opacity:o});
+const sprT=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})();
+
+/* ---------- aliran (pipa, kabel, titik bergerak) ---------- */
+function flow(pts,o){o=Object.assign({col:BLU,speed:.3,n:5,r:.05,tc:0x2b2b2b,pp:null,dr:null,tube:true,op:1,rs:6,xr:null,under:false},o);
+ const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p)),false,'centripetal');
+ let t=null;
+ if(o.tube){const tm=M(o.tc,{metalness:.5,roughness:.45});if(o.op<1){tm.transparent=true;tm.opacity=o.op;tm.depthWrite=false}
+  t=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(12,pts.length*8),o.r,o.rs,false),tm);t.castShadow=o.op>=1;root.add(t);
+  if(o.pp){pk.push(t);t.userData.part=o.pp}if(o.under)t.userData.under=true;if(o.xr)reg(tm,o.xr)}
+ if(t)c.tube=t;
+ if(o.n){const dots=[],dr=o.dr||o.r*2.2;for(let i=0;i<o.n;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(dr,8,8),new THREE.MeshBasicMaterial({color:o.col}));root.add(d);dots.push({d,t:i/o.n})}flows.push({c,dots,speed:o.speed})}
+ return c}
+const wire=(a,b,n,sg,pp)=>flow([a,[(a[0]+b[0])/2,(a[1]+b[1])/2-sg,(a[2]+b[2])/2],b],{col:ORG,speed:.35,n,r:.045,tc:0x222222,pp});
+
+/* ---------- medan: lereng bukit, sungai berundak, desa di hilir ---------- */
+const PH=Math.atan(.2),CX=Math.cos(PH),SX=Math.sin(PH);
+const cp=u=>[-47.5+u*CX,-7.3-u*SX];
+const cw=(u0,lx,ly,lz)=>{const c=cp(u0);return [c[0]+lx*CX+lz*SX,ly,c[1]-lx*SX+lz*CX]};
+const yr=x=>x<60?(60-x)*.12:-(x-60)*.02;
+const rz=x=>2.4*Math.sin((x-60)*.06)*sm(60,85,x);
+function nz(x,z){return Math.sin(x*.09+1.3)*Math.cos(z*.07)+.5*Math.sin(x*.21+z*.15)+.25*Math.sin(x*.47-z*.39)}
+const rrect=(x,z,x0,x1,z0,z1)=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1));
+const PADY=2.8,FL=3.6,AX=4.7,MZ=-8.5,BEN=12.0;
+function H(x,z){
+ const dz=z-rz(x),b=yr(x),ad=Math.abs(dz);let y=b;
+ y+=60*(1-Math.exp(-Math.max(0,-dz-4)/100))+10*(1-Math.exp(-Math.max(0,dz-60)/50));
+ y+=nz(x,z)*(.5+(y-b)*.07)*sm(6,28,ad);
+ y+=1.0*sm(4,10,ad)-1.3*sm(7,2.5,ad);
+ if(x>-66&&x<30){const c=-7.3-(x+47.5)*.2,w=sm(8,4.2,Math.abs(z-c))*sm(-66,-55,x)*sm(30,22,x);y=y*(1-w)+(BEN-.15)*w}
+ {const w=sm(5,1.5,rrect(x,z,38,56,-17,-6));y=y*(1-w)+PADY*w}
+ {const w=sm(6,2,rrect(x,z,78,127,-28,-8));y=y*(1-w)+1.2*w}
+ return y}
+const tg=new THREE.PlaneGeometry(210,200,210,200);tg.rotateX(-hz);tg.translate(20,0,-35);
+const terrM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+{const tp=tg.attributes.position;for(let i=0;i<tp.count;i++)tp.setY(i,H(tp.getX(i),tp.getZ(i)));tg.computeVertexNormals();
+ const nrm=tg.attributes.normal,col=new Float32Array(tp.count*3),cl=new THREE.Color(),gA=new THREE.Color(0x7fb04a),gB=new THREE.Color(0x2a7a35),rk=new THREE.Color(0x8a8070),sd=new THREE.Color(0xc2b08a),dirt=new THREE.Color(0x8a6a48);
+ for(let i=0;i<tp.count;i++){const x=tp.getX(i),y=tp.getY(i),z=tp.getZ(i),ny=nrm.getY(i),ad=Math.abs(z-rz(x));
+  cl.copy(gA).lerp(gB,sm(3,26,y-yr(x)));cl.lerp(rk,sm(.9,.7,ny)*.8);
+  cl.lerp(sd,.85*sm(8,5,ad)*sm(yr(x)+1.2,yr(x)-.2,y));
+  if(x>-68&&x<30){const c=-7.3-(x+47.5)*.2;cl.lerp(dirt,.6*sm(5,3.4,Math.abs(z-c))*sm(30,22,x))}
+  if(x>37&&x<57&&z>-17&&z<-6)cl.lerp(new THREE.Color(0xb7b2a6),.5);
+  cl.multiplyScalar(.92+.16*Math.abs(Math.sin(x*1.7)*Math.cos(z*1.3)));col[i*3]=cl.r;col[i*3+1]=cl.g;col[i*3+2]=cl.b}
+ tg.setAttribute('color',new THREE.BufferAttribute(col,3))}
+terrM.map=stex('#efefef',['#e2e2e2','#f6f6f6','#d4d4d4','#fbfbfb'],2600,70,67);
+{const t=new THREE.Mesh(tg,terrM);t.receiveShadow=true;root.add(t)}
+
+/* hutan tropis di lereng (instancing) */
+{const pts=[];let tries=0;
+ while(pts.length<600&&tries++<14000){const x=-84+Math.random()*206,z=-132+Math.random()*190,y=H(x,z),r=rz(x);
+  if(Math.abs(z-r)<11||(x>-58&&x<34&&Math.abs(z-(-7.3-(x+47.5)*.2))<9)||(x>14&&x<60&&z>-26&&z<-2)||(x>66&&x<132&&z>-34&&z<-3)||(x>52&&z>-14&&z<-6))continue;
+  if(y<yr(x)+1.6)continue;
+  pts.push([x,y,z,.9+Math.random()*1.3,Math.random()*6])}
+ const dm=new THREE.Object3D(),cc=new THREE.Color();
+ const inst=(g,m,off,cf)=>{const im=new THREE.InstancedMesh(g,m,pts.length);pts.forEach((p,i)=>{dm.position.set(p[0],p[1]+off*p[3],p[2]);dm.scale.setScalar(p[3]);dm.rotation.y=p[4];dm.updateMatrix();im.setMatrixAt(i,dm.matrix);if(cf)im.setColorAt(i,cf(p))});im.castShadow=true;im.frustumCulled=false;root.add(im)};
+ inst(cyl(.14,.2,1.6,6),M(0x5a3c22),.8);
+ inst(new THREE.IcosahedronGeometry(1.2,0),M(0xffffff,{roughness:1,flatShading:true}),2.3,p=>cc.setRGB(.12+.08*Math.sin(p[4]*7),.36+.12*Math.sin(p[4]*3),.14));
+ inst(new THREE.IcosahedronGeometry(.9,0),M(0xffffff,{roughness:1,flatShading:true}),3.2,p=>cc.setRGB(.16+.08*Math.sin(p[4]*5),.44+.1*Math.sin(p[4]*2),.16))}
+[[-50,80,-85],[20,95,-70],[85,85,-80],[-60,90,40],[70,100,60]].forEach(p=>{const c=new THREE.Group();c.position.set(...p);for(let j=0;j<5;j++)mk(new THREE.SphereGeometry(4+Math.random()*2,12,8),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0x999999}),[j*5,Math.random(),Math.random()*2],c,[1.6,.5,1]).castShadow=false;root.add(c)});
+const pl=[];
+function plume(n,sz,x,y,z,col,o){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const p=new THREE.Points(g,new THREE.PointsMaterial({color:col,size:sz,map:sprT,transparent:true,opacity:o.op||.5,depthWrite:false}));p.frustumCulled=false;root.add(p);const q=Object.assign({p,n,x,y,z,h:2,s:2,sp:.1,k:0},o);pl.push(q);return q}
+const wats=[];
+function ribbon(x0,x1,yf,hwf){const pos=[],uv=[],idx=[],xs=[];for(let x=x0;x<x1-.01;x+=2)xs.push(x);xs.push(x1);xs.forEach((x,i)=>{const c=rz(x),w=hwf(x),y=yf(x);pos.push(x,y,c-w,x,y,c+w);uv.push(x/10,0,x/10,w*2/10);if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ const t=wTex(1,1);wats.push(t);const m=new THREE.Mesh(g,wM(t,.9));m.receiveShadow=true;root.add(m);return m}
+const POOL=yr(-44)+1.2,hwR=x=>4.6+.6*Math.sin(x*.1);
+ribbon(-84,-44.4,x=>Math.max(yr(x),POOL),hwR);ribbon(-43,122,yr,hwR);
+const canMat=M(0xffffff,{map:ctex(.25,.25,'#bdb9ae'),roughness:1}),stoneMat=M(0xffffff,{map:ctex(.2,.2,'#8f887a'),roughness:1}),steelB=M(0x3f6f8f,{metalness:.5,roughness:.4}),rockM=M(0x8b8a85,{roughness:1,flatShading:true});
+function rocks(cx,cz,n,sp,y0){for(let i=0;i<n;i++){const x=cx+(Math.random()-.5)*sp,z=cz+(Math.random()-.5)*sp,r=.35+Math.random()*.8;const m=mk(new THREE.IcosahedronGeometry(r,0),rockM,[x,(y0!=null?y0:H(x,z))+r*.4,z],root,[1,.7+Math.random()*.4,1]);m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3)}}
+
+/* ---------- 1 bendungan pengalih kecil ---------- */
+const weirP=part('weir','Bendungan pengalih kecil (weir)','Bukan bendungan besar penampung air, melainkan tanggul beton pendek di sungai yang menaikkan muka air sedikit supaya sebagian airnya bisa dibelokkan ke saluran. Sisa air tetap melimpas melewati mercu dan mengalir ke hilir, sehingga sungai tidak kering. Inilah sebabnya PLTMH disebut run-of-river dan jauh lebih ramah lingkungan dibanding PLTA besar.',[-44,12,.5],[-44,13,-1,46,.5,.3]);
+{const W=M(0xffffff,{map:ctex(.2,.2,'#bdb9ae'),roughness:1}),WD=M(0xffffff,{map:ctex(.2,.2,'#a9a69c'),roughness:1}),sb=M(0x3a4650,{metalness:.6,roughness:.45}),yel=M(0xd9a21b);
+ const P=[[-45.3,10.4],[-45.3,13.25],[-45.15,13.5],[-44.9,13.58],[-44.2,13.58],[-43.9,13.52],[-43.6,13.3],[-43.2,12.85],[-42.8,12.35],[-42.3,11.85],[-41.7,11.4],[-41.2,11.15],[-41.0,11.1],[-41.0,10.4]];
+ const ogee=(z0,z1)=>{const sh=new THREE.Shape();sh.moveTo(P[0][0],P[0][1]);P.slice(1).forEach(q=>sh.lineTo(q[0],q[1]));sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:z1-z0,bevelEnabled:false});g.translate(0,0,z0);mw(g,W,[0,0,0],weirP)};
+ ogee(-6,7);
+ {const c=document.createElement('canvas');c.width=32;c.height=256;const x=c.getContext('2d');x.fillStyle='#fafafa';x.fillRect(0,0,32,256);x.fillStyle='#d9382a';for(let k=0;k<256;k+=32)x.fillRect(0,k,32,16);const gt=new THREE.CanvasTexture(c);mw(box(.3,3.2,.06),new THREE.MeshStandardMaterial({map:gt}),[-45.0,12.6,-5.95],weirP)}
+ /* dinding sayap */
+ [-6.25,7.25].forEach(z=>mw(box(4.6,4.4,.5),WD,[-43.3,12.6,z],weirP));
+ /* peredam energi */
+ mw(box(3.6,.3,13),W,[-39.2,10.95,.5],weirP);mw(box(.4,1.2,13),W,[-37.4,11.5,.5],weirP);
+ for(let k=0;k<9;k++){mw(box(.55,1.1,.6),W,[-40.2,11.55,-5.2+k*1.45],weirP);if(k<8)mw(box(.55,1.1,.6),W,[-38.9,11.55,-4.45+k*1.45],weirP)}
+ /* aliran melimpas */
+ const ft=wTex(1,3);wats.push(ft);const fm=new THREE.MeshStandardMaterial({color:0xeaf6ff,map:ft,roughness:.2,transparent:true,opacity:.82,side:THREE.DoubleSide});
+ const fp=[[-44.4,13.64],[-43.95,13.6],[-43.6,13.38],[-43.2,12.93],[-42.8,12.43],[-42.5,12.2],[-42.2,12.1]];
+ const strip=(z0,z1)=>{const pos=[],uv=[],idx=[];fp.forEach((q,i)=>{pos.push(q[0],q[1],z0,q[0],q[1],z1);uv.push(i/(fp.length-1)*1.5,0,i/(fp.length-1)*1.5,1);if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,fm);root.add(m)};
+ strip(-4.4,5.3);
+ claim(weirP,weirP)}
+rocks(-37,.5,18,9,11.2);rocks(-44,9,7,4,null);
+plume(30,1.8,-41.8,12.15,1.2,0xffffff,{h:2.2,s:4,sp:.12,k:0,op:.5});
+
+/* ---------- 2-5 rangkaian saluran: intake -> pembawa -> pengendap -> penenang ---------- */
+const UF=64;
+function cpart(id,name,desc,u,f){const c=cp(u),g=part(id,name,desc,[c[0],0,c[1]],f);g.rotation.y=PH;return g}
+const gsteel=M(0x55616b,{metalness:.5,roughness:.5}),gyel=M(0xd9a21b),gred=M(0xd9482b),rkM=M(0x3a4650,{metalness:.5,roughness:.5});
+const CT=.35,CTOP=13.7,CH=CTOP-BEN+.4,CMID=(CTOP+BEN-.4)/2;
+function canalSeg(g,x0,x1,w,top){const L=x1-x0,cx=(x0+x1)/2;
+ mk(box(L,.4,w+2*CT),canMat,[cx,BEN-.2,0],g);[-1,1].forEach(s=>mk(box(L,top-BEN+.4,CT),canMat,[cx,(top+BEN-.4)/2,s*(w/2+CT/2)],g));
+ const wt=wTex(Math.max(1,L/5),Math.max(1,w/3));wats.push(wt);mk(box(L,.05,w),wM(wt,.88),[cx,13.2,0],g).castShadow=false}
+function taper(g,xa,xb,za,zb,h){const L=Math.hypot(xb-xa,zb-za),a=Math.atan2(zb-za,xb-xa);const m=mk(box(L,h,CT),canMat,[(xa+xb)/2,BEN-.4+h/2,(za+zb)/2],g);m.rotation.y=-a}
+function trapWater(g,x0,x1,w0,w1,y){const pos=[x0,y,-w0/2,x0,y,w0/2,x1,y,-w1/2,x1,y,w1/2],uv=[0,0,0,1,1,0,1,1],geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex([0,1,2,1,3,2]);geo.computeVertexNormals();
+ const wt=wTex(1.2,1);wats.push(wt);const m=new THREE.Mesh(geo,wM(wt,.88));m.material.side=THREE.DoubleSide;g.add(m)}
+function hrail(g,x0,x1,z,y,step){for(let x=x0;x<=x1+.01;x+=step)mk(box(.05,.95,.05),gsteel,[x,y+.47,z],g);[.5,.95].forEach(h=>mk(box(x1-x0,.04,.04),gsteel,[(x0+x1)/2,y+h,z],g))}
+function gstand(g,x,zh,base,pbot,ph){[-zh,zh].forEach(z=>mk(box(.2,2.8,.2),gyel,[x,base+1.4,z],g));mk(box(.25,.2,zh*2+.4),gyel,[x,base+2.8,0],g);
+ mk(box(.12,ph,zh*2-.3),gsteel,[x,pbot+ph/2,0],g);[-1,1].forEach(s=>mk(box(.3,ph+1.0,.1),stl(),[x,pbot+ph/2,s*(zh-.2)],g));
+ mk(cyl(.04,.04,base+2.7-(pbot+ph),6),stl(),[x,(pbot+ph+base+2.7)/2,0],g);mk(box(.35,.25,.35),M(0x2f3a42),[x,base+2.85,0],g);mk(new THREE.TorusGeometry(.34,.05,6,16),gred,[x,base+3.05,0],g).rotation.x=hz}
+const gyl=(u,lx,lz)=>{const p=cw(u,lx,0,lz);return H(p[0],p[2])};
+
+/* intake: satu bangunan, langsung tersambung ke saluran pembawa */
+const inP=cpart('intake','Saluran intake & saringan sampah','Intake adalah pintu masuk air ke saluran pembawa, dibangun di tepi sungai tepat di hulu bendungan pengalih. Air dari kolam bendung masuk lewat jendela di dinding samping, melewati saringan sampah (trash rack) dari jeruji baja yang menahan ranting, daun, dan sampah supaya tidak merusak turbin. Pintu air (gate) dengan roda putar menutup atau membuka aliran saat perawatan atau banjir. Ruang intake langsung tersambung ke saluran pembawa.',0,[-47,13.5,-6,24,.5,.3]);
+{mk(box(4.5,.4,2.2+2*CT),canMat,[-.75,BEN-.2,0],inP);mk(box(4.5,CH,CT),canMat,[-.75,CMID,-(1.1+CT/2)],inP);
+ mk(box(1.2,CH,CT),canMat,[-2.4,CMID,1.1+CT/2],inP);mk(box(1.3,CH,CT),canMat,[.85,CMID,1.1+CT/2],inP);mk(box(CT,CH,2.2+2*CT),canMat,[-3,CMID,0],inP);mk(box(2.0,.7,CT),canMat,[-.8,13.35,1.1+CT/2],inP);
+ const aw=wTex(1,1);wats.push(aw);mk(box(4.5,.05,2.2),wM(aw,.88),[-.75,13.2,0],inP).castShadow=false;
+ [[-1.8,1.45,-2.8,3.7],[.2,1.45,1.2,3.7]].forEach(a=>taper(inP,a[0],a[2],a[1],a[3],2.4));
+ mk(box(3.2,.3,2.6),canMat,[-.8,BEN-.25,2.8],inP);trapWater(inP,-2.6,1.3,3.0,3.8,13.62);
+ for(let i=0;i<=14;i++)mk(box(.04,1.15,.04),rkM,[-1.8+i*.143,12.6,1.5],inP);[12.15,12.6,13.05].forEach(y=>mk(box(2.04,.05,.05),rkM,[-.8,y,1.5],inP));[-1.8,.2].forEach(x=>mk(box(.06,1.3,.08),rkM,[x,12.65,1.5],inP));
+ gstand(inP,.9,1.25,CTOP,13.9,1.5);
+ claim(inP,inP)}
+
+/* saluran pembawa */
+const headP=cpart('head','Saluran pembawa (headrace)','Saluran terbuka dari beton yang mengalirkan air dengan kemiringan sangat kecil menyusuri kontur lereng, sehingga air hampir tidak turun walau sungai di bawahnya terus menurun. Dengan begitu beda tinggi (head) terkumpul di ujung saluran. Panjangnya bisa ratusan meter. Di sisinya ada jalan inspeksi dan jembatan kecil untuk petugas.',20,[-12,12.5,-12,52,.5,.3]);
+{canalSeg(headP,-18.5,14,2.2,CTOP);canalSeg(headP,32,35,2.2,CTOP);
+ [-1,1].forEach(s=>[-14,-6,2,10].forEach(x=>mk(box(.3,1.4,.8),canMat,[x,12.5,s*1.95],headP)));
+ mk(box(1.6,.2,3.8),canMat,[8,13.9,0],headP);[-1.7,1.7].forEach(z=>{[7.4,8.6].forEach(x=>mk(box(.07,1,.07),stl(),[x,14.5,z],headP));mk(box(1.3,.05,.05),stl(),[8,14.95,z],headP)});
+ mk(box(32.5,.06,1.4),M(0x9a8f7c,{roughness:1}),[-2.25,11.92,2.6],headP).castShadow=false;
+ claim(headP,headP)}
+
+/* bak pengendap */
+const sedP=cpart('sed','Bak pengendap (sediment basin)','Bak yang dibuat lebih lebar supaya air melambat. Pasir dan lumpur halus yang terbawa dari sungai mengendap di dasar sebelum air mencapai turbin, karena pasir bisa mengikis sudu turbin. Endapan dikuras secara berkala: pintu kuras (flushing gate) di dinding samping dibuka dengan roda putar, lalu endapan terdorong keluar lewat pipa pembuang ke saluran batu di lereng bawah.',43,[-2,12.5,-14,32,.5,.3]);
+{const W=5.4,hw=W/2+CT/2,ch=1.1+CT/2;
+ mk(box(10,.4,W+2*CT),canMat,[0,BEN-.2,0],sedP);mk(box(10,CH,CT),canMat,[0,CMID,-hw],sedP);
+ mk(box(7.2,CH,CT),canMat,[-1.4,CMID,hw],sedP);mk(box(1.2,CH,CT),canMat,[4.4,CMID,hw],sedP);mk(box(1.6,.6,CT),canMat,[3.0,13.4,hw],sedP);
+ taper(sedP,-9,-5,-ch,-hw,CH);taper(sedP,-9,-5,ch,hw,CH);taper(sedP,5,9,-hw,-ch,CH);taper(sedP,5,9,hw,ch,CH);
+ const wt=wTex(2,2);wats.push(wt);mk(box(10,.05,W),wM(wt,.88),[0,13.2,0],sedP).castShadow=false;trapWater(sedP,-9,-5,2.2,W,13.2);trapWater(sedP,5,9,W,2.2,13.2);
+ mk(box(10,.14,W-.3),M(0x7a5a3a,{roughness:1}),[0,12.07,0],sedP);const mnd=mk(box(4.2,.4,W-.4),M(0x8a6a48,{roughness:1}),[-2.6,12.15,0],sedP);mnd.rotation.z=.13;
+ [-5,-3,-1,1,3,5].forEach(x=>mk(box(.07,.07,.07),M(0x6a5030),[x,12.2,(x%2?1:-1)*1.2],sedP));
+ /* pintu kuras + pipa pembuang */
+ mk(box(1.9,1.5,.55),canMat,[3.0,12.75,hw+.4],sedP);mk(box(1.2,.9,.12),gsteel,[3.0,12.55,hw-.1],sedP);[-.65,.65].forEach(x=>mk(box(.1,1.5,.14),stl(),[3.0+x,12.8,hw-.1],sedP));
+ [2.1,3.9].forEach(x=>mk(box(.2,2.6,.2),gyel,[x,14.95,hw+.05],sedP));mk(box(2.0,.2,.25),gyel,[3.0,16.25,hw+.05],sedP);mk(cyl(.04,.04,2.7,6),stl(),[3.0,14.9,hw-.1],sedP);mk(box(.35,.25,.35),M(0x2f3a42),[3.0,16.05,hw+.05],sedP);mk(new THREE.TorusGeometry(.32,.05,6,16),gred,[3.0,16.5,hw+.05],sedP).rotation.x=hz;
+ const pm=M(0x3f6f8f,{metalness:.5,roughness:.4}),zs=[hw+.65,hw+9.5];mk(cyl(.45,.45,zs[1]-zs[0],16),pm,[3.0,12.55,(zs[0]+zs[1])/2],sedP).rotation.x=hz;
+ [hw+1.4,hw+3.6,hw+5.8,hw+8.0].forEach(z=>mk(new THREE.TorusGeometry(.5,.06,6,16),M(0x1d3445,{metalness:.5}),[3.0,12.55,z],sedP));
+ [hw+3.0,hw+6.0,hw+8.6].forEach(z=>{const g=gyl(43,3.0,z),hgt=12.1-g;if(hgt>.15)mk(box(.9,hgt,.9),canMat,[3.0,g+hgt/2,z],sedP)});
+ mk(new THREE.CylinderGeometry(.62,.45,.5,16),pm,[3.0,12.55,hw+9.75],sedP).rotation.x=hz;
+ [-1,1].forEach(s=>[-4,-2,0,2,4].forEach(x=>{if(!(s>0&&x>=2))mk(box(.05,.95,.05),gsteel,[x,14.15,s*hw],sedP)}));mk(box(10,.04,.04),gsteel,[0,14.65,-hw],sedP);mk(box(7.4,.04,.04),gsteel,[-1.3,14.65,hw],sedP);
+ claim(sedP,sedP)}
+{const o=cw(43,3.0,12,12.7);rocks(o[0],o[2],14,4.5,null);rocks(o[0]+.5,o[2]+2.2,10,5,null)}
+
+/* bak penenang */
+const foreP=cpart('fore','Bak penenang (forebay)','Bak penampung di ujung saluran pembawa, berada di titik tertinggi sebelum air turun ke turbin. Fungsinya menenangkan aliran, menjaga pipa pesat selalu penuh air, dan menjadi cadangan sesaat ketika beban berubah. Saringan miring di depan pipa menahan sampah halus. Pintu air di mulut pipa pesat menutup aliran saat perawatan. Kelebihan air dibuang lewat pelimpah (overflow) di sisi bak ke talang beton dan kolam peredam, sehingga bak tidak meluap. Pipa udara (vent) mencegah vakum di dalam pipa pesat.',UF,[18,13,-18,26,.5,.3]);
+{const W=6,hw=W/2+CT/2,ch=1.1+CT/2,top=14.0,h2=top-BEN+.4,mid=(top+BEN-.4)/2;
+ mk(box(10,.4,W+2*CT),canMat,[0,BEN-.2,0],foreP);mk(box(10,h2,CT),canMat,[0,mid,-hw],foreP);
+ mk(box(3.8,h2,CT),canMat,[-3.1,mid,hw],foreP);mk(box(3.8,h2,CT),canMat,[3.1,mid,hw],foreP);mk(box(2.4,13.15-BEN+.4,CT),canMat,[0,(13.15+BEN-.4)/2,hw],foreP);
+ mk(box(CT,h2,W+2*CT),canMat,[5.1,mid,0],foreP);
+ taper(foreP,-9,-5,-ch,-hw,h2);taper(foreP,-9,-5,ch,hw,h2);
+ const wt=wTex(2,2);wats.push(wt);mk(box(10,.05,W),wM(wt,.88),[0,13.28,0],foreP).castShadow=false;trapWater(foreP,-9,-5,2.2,W,13.28);
+ /* saringan miring */
+ for(let i=0;i<=22;i++){const z=-2.7+i*.245;mk(box(.04,2.2,.04),rkM,[3.9,13.0,z],foreP).rotation.z=-.4}[12.3,12.95,13.6].forEach((y,k)=>mk(box(.08,.07,5.5),rkM,[3.9+(y-12.95)*.43+.04,y,0],foreP));
+ [-2.85,2.85].forEach(z=>mk(box(.1,2.4,.12),rkM,[4.0,13.0,z],foreP).rotation.z=-.4);
+ /* mulut pipa pesat, pintu air, vent */
+ mk(new THREE.CylinderGeometry(.95,.62,.9,18),canMat,[4.55,12.65,0],foreP).rotation.z=hz;mk(cyl(.55,.55,1.8,16),steelB,[5.6,12.6,0],foreP).rotation.z=hz;mk(new THREE.TorusGeometry(.6,.06,6,16),M(0x1d3445,{metalness:.5}),[6.3,12.6,0],foreP).rotation.y=hz;
+ mk(cyl(.1,.1,2.4,8),steelB,[6.0,13.9,0],foreP);mk(new THREE.SphereGeometry(.16,8,8),steelB,[6.0,15.1,0],foreP);mk(new THREE.TorusGeometry(.3,.04,6,12),steelB,[6.0,15.2,0],foreP).rotation.x=hz;
+ gstand(foreP,4.7,1.1,top,14.1,1.6);
+ /* jembatan pemeliharaan */
+ mk(box(1.0,.16,W+1.2),M(0x7d8790,{metalness:.4,roughness:.6}),[2.4,top+.08,0],foreP);hrail(foreP,-hw-.4,hw+.4,0,0,9);
+ /* pelimpah + talang + kolam peredam */
+ const cs=.5;mk(box(2.6,.2,3.8),canMat,[0,12.45,hw+1.7],foreP).rotation.x=cs;[-1.35,1.35].forEach(x=>mk(box(.25,.9,3.9),canMat,[x,12.7,hw+1.75],foreP).rotation.x=cs);
+ const ot=wTex(1,2);wats.push(ot);mk(box(2.0,.05,3.7),new THREE.MeshStandardMaterial({color:0xeaf6ff,map:ot,transparent:true,opacity:.78,roughness:.2}),[0,12.62,hw+1.7],foreP).rotation.x=cs;
+ mk(box(3.4,.3,2.6),canMat,[0,11.4,hw+4.6],foreP);mk(box(.3,.6,2.6),canMat,[0,11.7,hw+5.9],foreP);
+ /* tangga besi di dinding dalam */
+ [-.18,.18].forEach(d=>mk(box(.04,2.3,.04),stl(),[-3+d,13.0,-2.78],foreP));for(let k=0;k<8;k++)mk(box(.4,.04,.04),stl(),[-3,12.15+k*.28,-2.78],foreP);
+ /* pagar tangan */
+ hrail(foreP,-5,5,-hw,top,1.25);hrail(foreP,-5,-1.4,hw,top,1.25);hrail(foreP,1.4,5,hw,top,1.25);
+ claim(foreP,foreP)}
+{const o=cw(UF,0,11.2,3.05+9.6);rocks(o[0],o[2],18,5,null);const o2=cw(UF,7,12,0);rocks(o2[0]+1.6,o2[2],14,5,null)}
+
+/* ---------- 6 pipa pesat ---------- */
+const penP=part('pen','Pipa pesat (penstock)','Pipa baja yang menyalurkan air dari bak penenang menuruni lereng ke turbin. Beda tinggi sekitar 18 m mengubah energi potensial air menjadi tekanan dan kecepatan yang besar. Pipa dilas dan diikat pada blok beton penahan (anchor block), dibuat mengikuti lereng supaya pendek dan murah. Titik biru menunjukkan aliran air.',[32,6,-14],[31,7,-14,30,.5,.3]);
+const pa=cw(UF,5.0,12.6,0),pb=cw(UF,7.8,12.6,0),PEN=[pa,pb];
+{let py=pb[1];const x0=pb[0]+1.6,z0=pb[2]-.1,x1=40.5,z1=-15.0;for(let i=0;i<=11;i++){const t=i/11,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;py=Math.max(5.2,Math.min(py-.08,H(x,z)+.95));PEN.push([x,py,z])}
+ PEN.push([43.0,5.2,-15.0],[44.0,5.2,-14.2],[44.2,5.2,-13.0],[44.2,5.2,-12.0])}
+const penC=flow(PEN,{n:0,r:.5,tc:0x3f6f8f,pp:penP,op:.7,rs:12});
+{const bl=conc();PEN.slice(2,-4).forEach((p,i)=>{if(i%2)return;const g=H(p[0],p[2]),hgt=p[1]-.5-g;mw(box(1.3,.5,1.6),bl,[p[0],g+.25,p[2]],penP);if(hgt>.2)mw(box(.7,hgt,.7),bl,[p[0],g+.5+hgt/2,p[2]],penP)});
+ for(let u=.05;u<.95;u+=.06){const p=penC.getPointAt(u),tn=penC.getTangentAt(u);const rg=new THREE.Mesh(new THREE.TorusGeometry(.52,.05,6,14),M(0x1d3445,{metalness:.5}));rg.position.copy(p);rg.quaternion.setFromUnitVectors(new V3(0,0,1),tn);root.add(rg);pk.push(rg);rg.userData.part=penP}
+ claim(penP,penP)}
+
+/* ---------- 7 rumah pembangkit ---------- */
+const hallP=part('hall','Rumah pembangkit (powerhouse)','Bangunan sederhana yang melindungi turbin, generator, dan panel kontrol dari hujan. Lantainya dinaikkan agar aman dari banjir, dan di bawah turbin ada ruang buang tempat air keluar menuju tailrace. Dinding depan dibuat transparan agar bagian dalamnya terlihat.',[47,6,-8.5],[47,6,-8.5,34,.5,.3]);
+{const wl=reg(M(0xffffff,{map:corrTex(16,1,'#e9d9b8'),roughness:.7}),{x:.12,d:.08}),rf=reg(M(0x9b3b22,{roughness:.7}),{x:.12,d:.06}),gl=reg(M(0xbfe3ff,{roughness:.1,metalness:.2,transparent:true,opacity:.14,depthWrite:false}),{x:.08,d:.04}),pw=reg(M(0xffffff,{map:ctex(.25,.25,'#bdb9ae'),roughness:1}),{x:.2,d:.3});
+ const gd=M(0x25465e,{metalness:.5,roughness:.2}),wd=M(0x6b4423);
+ mw(box(18,.5,12),conc(),[47,PADY+.1,-9],hallP).castShadow=false;
+ mw(box(14.4,.8,.5),pw,[47,3.2,-12.05],hallP);mw(box(.5,.8,7),pw,[40.05,3.2,-8.5],hallP);mw(box(.5,.8,7),pw,[53.95,3.2,-8.5],hallP);
+ mw(box(2.7,.8,.5),pw,[41.35,3.2,-5.05],hallP);mw(box(8.3,.8,.5),pw,[49.85,3.2,-5.05],hallP);
+ const sh=new THREE.Shape();sh.moveTo(-7.2,-3.5);sh.lineTo(7.2,-3.5);sh.lineTo(7.2,3.5);sh.lineTo(-7.2,3.5);sh.closePath();const ho=new THREE.Path();ho.moveTo(-1.5,-2.5);ho.lineTo(1.5,-2.5);ho.lineTo(1.5,3.5);ho.lineTo(-1.5,3.5);ho.closePath();sh.holes.push(ho);
+ const sg=new THREE.ExtrudeGeometry(sh,{depth:.4,bevelEnabled:false});sg.rotateX(hz);mw(sg,pw,[47,FL,-8.5],hallP);
+ const wt=wTex(1,2);wats.push(wt);mw(box(2.9,.05,5.9),wM(wt,.88),[44.2,3.1,-8.0],hallP).castShadow=false;
+ mw(box(14.4,5,.4),wl,[47,FL+2.5,-12],hallP);mw(box(.4,5,7),wl,[40,FL+2.5,-8.5],hallP);mw(box(.4,5,7),wl,[54,FL+2.5,-8.5],hallP);
+ mw(box(14,5,.06),gl,[47,FL+2.5,-5],hallP);[40,43.5,47,50.5,54].forEach(x=>mw(box(.14,5,.12),stl(),[x,FL+2.5,-4.97],hallP));mw(box(14.2,.12,.12),stl(),[47,FL+2.4,-4.97],hallP);
+ const rs=new THREE.Shape();rs.moveTo(-4.1,0);rs.lineTo(4.1,0);rs.lineTo(0,2.3);rs.closePath();const rg=new THREE.ExtrudeGeometry(rs,{depth:15,bevelEnabled:false});rg.translate(0,0,-7.5);rg.rotateY(hz);mw(rg,rf,[47,FL+5,-8.5],hallP);
+ mw(box(15.2,.12,.3),M(0x6a2414),[47,FL+7.35,-8.5],hallP);
+ [43,47,51].forEach(x=>mw(box(1.6,1.2,.06),gd,[x,FL+3.2,-12.25],hallP));[-10.5,-7].forEach(z=>mw(box(.06,1.2,1.2),gd,[54.25,FL+3,z],hallP));mw(box(.08,3.1,1.5),wd,[54.25,FL+1.7,-6.2],hallP);
+ mw(box(15.2,.12,8.2),reg(M(0xd9d6cc),{x:.1,d:.05}),[47,FL+5.05,-8.5],hallP);
+ hallP.traverse(m=>{if(m.isMesh&&m.material!==gl){pk.push(m);m.userData.part=hallP}})}
+{const rwall=new THREE.Mesh(box(19,4.2,.6),stoneMat);rwall.position.set(47,PADY+2.1,-17.3);rwall.castShadow=rwall.receiveShadow=true;root.add(rwall)}
+{const nz1=new THREE.Mesh(box(1.8,1.2,2.4),steelB);nz1.position.set(44.2,5.0,-11.2);root.add(nz1)}
+
+/* ---------- 8 turbin crossflow ---------- */
+const turbP=part('turb','Turbin kecil (crossflow)','Air dari pipa pesat disemprotkan lewat nosel ke runner berbentuk drum bersudu banyak. Air menembus sudu dua kali, masuk dari atas lalu keluar di bawah, sehingga poros berputar. Turbin crossflow sederhana, murah, dan tahan sampah halus, cocok untuk head kecil sampai menengah dan debit yang berubah-ubah. Sebuah pulley dan sabuk meneruskan putaran ke generator.',[44.2,AX,MZ],[44.5,AX,MZ,10,.45,.2]);
+turbP.scale.setScalar(1.2);turbP.userData.s=1.2;
+const tshaft=new THREE.Group(),tcas=new THREE.Group(),gpul=new THREE.Group();turbP.add(tshaft,tcas,gpul);
+const casM=reg(M(0x4f7d99,{metalness:.5,roughness:.4,side:THREE.DoubleSide}),{d:.18,x:.3});
+{const br=M(0xc19a3a,{metalness:.75,roughness:.3});
+ mk(cyl(.09,.09,5.9,12),M(0xb7bec4,{metalness:.8,roughness:.25}),[1.3,0,0],tshaft).rotation.z=hz;
+ [-1.1,1.1].forEach(x=>mk(cyl(.95,.95,.06,28),br,[x,0,0],tshaft).rotation.z=hz);
+ for(let i=0;i<28;i++){const a=i/28*Math.PI*2;mk(box(2.2,.05,.3),br,[0,Math.cos(a)*.82,Math.sin(a)*.82],tshaft).rotation.x=a+.55}
+ mk(cyl(.8,.8,.45,28),M(0x2f3a42,{metalness:.6}),[1.7,0,0],tshaft).rotation.z=hz;mk(new THREE.TorusGeometry(.8,.04,6,28),M(0xd9482b),[1.7,0,0],tshaft).rotation.y=hz;
+ mk(new THREE.CylinderGeometry(1.12,1.12,2.5,32,1,true),casM,[0,0,0],tcas).rotation.z=hz;
+ mk(box(2.4,.9,1.3),casM,[0,.45,-1.45],tcas);mk(box(2.3,.5,.05),M(0xe0a42a),[0,.2,-1.05],tcas).rotation.x=.7;
+ [-1.6,1.6].forEach(x=>mk(box(.5,.5,1.0),M(0x6b7580),[x,-.68,0],turbP));
+ mk(cyl(.35,.35,.4,20),M(0x2f3a42,{metalness:.6}),[3.3,0,0],gpul).rotation.z=hz;mk(new THREE.TorusGeometry(.35,.03,6,20),M(0xd9482b),[3.3,0,0],gpul).rotation.y=hz;mk(cyl(.07,.07,1.1,10),M(0xb7bec4,{metalness:.8}),[3.75,0,0],gpul).rotation.z=hz;
+ const bt=M(0x1a1a1a,{roughness:.9});mk(box(1.76,.03,.3),bt,[2.5,.575,0],turbP).rotation.z=-.259;mk(box(1.76,.03,.3),bt,[2.5,-.575,0],turbP).rotation.z=.259;
+ claim(turbP,turbP)}
+flow([[44.2,5.2,-12.0],[44.2,5.0,-10.6],[44.2,4.6,-9.6],[44.2,4.0,-8.6],[44.2,3.4,-8.0],[44.2,3.3,-6.4],[44.2,3.2,-4.4]],{col:0xcfeeff,speed:.3,n:7,dr:.24,tube:false});
+
+/* ---------- 9 generator ---------- */
+const genP=part('gen','Generator listrik','Poros turbin berputar lambat, jadi sabuk dan pulley mempercepat putaran generator sampai sekitar 1.500 rpm. Rotor magnet berputar di dalam stator berkumparan tembaga sehingga timbul arus bolak-balik (hukum Faraday), sekitar 380 V tiga fase, 50 Hz. Dengan 4 kutub, kecepatannya n = 120 x f / p = 1.500 rpm. Tekan Detail generator, lalu Bongkar generator untuk melihat bagian dalamnya.',[50.6,AX,MZ],[50.6,AX+.5,MZ,9,.45,.2]);
+genP.scale.setScalar(1.2);genP.userData.s=1.2;
+const hous=new THREE.Group(),stat=new THREE.Group(),rotor=new THREE.Group(),exc=new THREE.Group();genP.add(hous,stat,rotor,exc);
+{const housM=reg(M(0x2f6f9a,{metalness:.5,roughness:.4}),{d:.22}),capM=M(0x1f4a68,{metalness:.5}),cu=cuM();
+ mk(cyl(.95,.95,2.2,36),housM,[0,0,0],hous).rotation.z=hz;[-1.1,1.1].forEach(x=>mk(cyl(1.0,1.0,.08,36),capM,[x,0,0],hous).rotation.z=hz);
+ for(let i=0;i<6;i++)mk(new THREE.TorusGeometry(.95,.03,6,36),capM,[-.9+i*.36,0,0],hous).rotation.y=hz;
+ mk(box(.7,.35,.7),M(0x888f95),[0,1.1,0],hous);[-.2,0,.2].forEach(z=>mk(cyl(.04,.06,.35,8),porc(),[0,1.45,z],hous));
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;mk(box(1.5,.09,.09),cu,[0,Math.cos(a)*.76,Math.sin(a)*.76],stat)}
+ [-.75,.75].forEach(x=>mk(new THREE.TorusGeometry(.76,.09,8,24),cu,[x,0,0],stat).rotation.y=hz);
+ mk(new THREE.CylinderGeometry(.78,.78,1.4,32,1,true),new THREE.MeshStandardMaterial({color:0x4a525a,metalness:.5,side:THREE.DoubleSide,transparent:true,opacity:.5}),[0,0,0],stat).rotation.z=hz;
+ mk(cyl(.5,.5,1.3,28),M(0x3a4650,{metalness:.6}),[0,0,0],rotor).rotation.z=hz;mk(cyl(.09,.09,2.9,10),M(0xb7bec4,{metalness:.8}),[0,0,0],rotor).rotation.z=hz;
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;mk(box(1.3,.24,.24),M(k%2?0x2e5fd2:0xd23a2e),[0,Math.cos(a)*.54,Math.sin(a)*.54],rotor).rotation.x=a}
+ mk(cyl(.3,.3,.45,18),M(0x6f7c86,{metalness:.5}),[1.65,0,0],exc).rotation.z=hz;mk(cyl(.18,.18,.25,14),cu,[1.95,0,0],exc).rotation.z=hz;
+ [-.7,.7].forEach(x=>mk(box(.8,.14,1.5),M(0x6b7580),[x,-.88,0],genP));
+ claim(genP,genP)}
+const GTERM=[50.6,AX+1.2*1.45,MZ];
+
+/* ---------- 10 ELC & beban pengganti ---------- */
+const elcP=part('elc','Electronic Load Controller (ELC)','Turbin mikrohidro tidak punya governor mekanis, jadi tegangan dan frekuensi dijaga oleh ELC. Alat elektronik ini memantau frekuensi generator. Saat pemakaian desa turun, ELC mengalihkan kelebihan daya ke beban pengganti (dump load), yaitu pemanas air di dalam tangki di luar bangunan. Dengan begitu beban generator tetap konstan dan putaran turbin stabil.',[49,4.4,-11.6],[49,5,-11,10,.45,.2]);
+{const cb=M(0xdfe5ea,{metalness:.3,roughness:.5});
+ mw(box(1.3,1.8,.5),cb,[48.8,FL+.9,-11.65],elcP);mw(box(1.1,1.5,.04),M(0x6d7a82),[48.8,FL+.95,-11.38],elcP);
+ const dm=M(0x2fff9a);dm.emissive.setHex(0x1fe07a);dm.emissiveIntensity=.7;dm.userData.k=1;glow.push(dm);mw(box(.5,.3,.03),dm,[48.8,FL+1.45,-11.35],elcP);
+ [[48.45,0xff3b30],[48.8,0xffcc00],[49.15,0x34c759]].forEach(a=>{const lm=M(a[1]);lm.emissive.setHex(a[1]);lm.emissiveIntensity=.7;lm.userData.k=1;mw(new THREE.SphereGeometry(.07,8,8),lm,[a[0],FL+1.0,-11.35],elcP)});
+ mw(box(.9,.12,.03),M(0xf2c200),[48.8,FL+.5,-11.35],elcP);
+ const ty=H(56.8,MZ)+.9;mw(box(2.2,.3,1.2),conc(),[56.8,PADY+.15,MZ],elcP);
+ mw(cyl(.65,.65,2.2,24),M(0x7e8a93,{metalness:.5,roughness:.4}),[56.8,PADY+1.1,MZ],elcP).rotation.x=hz;[-1.0,1.0].forEach(z=>mw(new THREE.SphereGeometry(.65,16,10),M(0x7e8a93,{metalness:.5,roughness:.4}),[56.8,PADY+1.1,MZ+z],elcP,[1,1,.3]));
+ mw(cyl(.12,.12,.9,10),porc(),[56.8,PADY+1.9,MZ-.4],elcP);mw(cyl(.12,.12,.9,10),porc(),[56.8,PADY+1.9,MZ+.4],elcP);
+ claim(elcP,elcP)}
+flow([GTERM,[50.6,GTERM[1]+.5,MZ-1.2],[49.4,FL+3.0,-10.6],[48.8,FL+2.0,-11.3]],{col:0xffd23a,speed:.3,n:5,r:.1,dr:.2,tc:0x33383c,pp:elcP,rs:6});
+flow([[49.4,FL+.5,-11.45],[53.4,FL+.5,-11.45],[54.6,FL+.2,-11.1],[56.8,PADY+.7,-10.9],[58.3,PADY+.5,-11.5]],{col:0xffd23a,speed:.3,n:7,r:.1,dr:.2,tc:0x33383c,pp:elcP,rs:6});
+flow([[53.4,FL+.5,-11.45],[55,PADY+.9,-10.4],[56.8,PADY+1.8,MZ-1.5]],{col:0xffd23a,speed:.3,n:3,r:.1,dr:.2,tc:0x33383c,pp:elcP,rs:6});
+
+/* ---------- 11 tailrace ---------- */
+const tailP=part('tail','Saluran pembuangan (tailrace)','Setelah memutar runner, air jatuh ke ruang buang di bawah turbin lalu mengalir lewat saluran beton pendek kembali ke sungai. Air tidak berkurang: hanya energinya yang dimanfaatkan, dan jumlah serta kualitas airnya sama seperti sebelum masuk saluran. Batu pelindung di ujung saluran mencegah arus mengikis tebing.',[44.2,2.8,-3],[44.2,2.5,-4,18,.45,.2]);
+{const fl=conc();[42.7,45.7].forEach(x=>mw(box(.3,.9,4),fl,[x,PADY+.45,-3.2],tailP));mw(box(3,.2,4),fl,[44.2,PADY+.1,-3.2],tailP);
+ const tt=wTex(1,1);wats.push(tt);mw(box(2.8,.05,3.7),wM(tt,.9),[44.2,3.12,-3.3],tailP).castShadow=false;
+ mw(box(3,.3,3),fl,[44.2,2.4,-1.2],tailP).rotation.x=.56;
+ const ta=wTex(1,1);wats.push(ta);mw(box(2.7,.05,2.9),new THREE.MeshStandardMaterial({color:0xeaf6ff,map:ta,transparent:true,opacity:.8}),[44.2,2.6,-1.2],tailP).rotation.x=.56;
+ claim(tailP,tailP)}
+rocks(44.2,-.2,14,6,null);plume(14,1.2,44.2,1.8,-.4,0xffffff,{h:1.3,s:2,sp:.12,k:1,op:.5});
+flow([[44.2,3.2,-4.4],[44.2,2.7,-2.4],[44.4,1.9,-.6],[46,1.8,.6],[56,1.5,1.5]],{col:0xcfeeff,speed:.3,n:6,dr:.24,tube:false});
+
+/* ---------- 12 transformator step-up ---------- */
+const trfP=part('trafo','Transformator step-up','Listrik 380 V dari generator dinaikkan oleh trafo di tiang menjadi 20 kV supaya bisa dialirkan sejauh beberapa kilometer ke desa dengan rugi daya kecil. Di dekat desa, trafo lain menurunkannya lagi menjadi 220 V untuk rumah tangga. Fuse cutout di tiang mengamankan trafo dari arus berlebih.',[58.3,3,-11.5],[58.3,4,-11.5,20,.5,.3]);
+const POLEZ=-13.2,pH=x=>H(x,POLEZ);
+function pole(par,x,z,h,arm){const g=H(x,z);mw(cyl(.1,.14,h,8),M(0x6b5a45),[x,g+h/2,z],par);mw(box(.08,.08,arm),M(0x8a6a44),[x,g+h-.3,z],par);[-1,0,1].forEach(k=>mw(cyl(.04,.04,.25,6),ins(),[x,g+h-.15,z+k*arm*.38],par));return g+h-.15}
+{const g=H(58.3,-11.5),pm=M(0x6b5a45);mw(cyl(.13,.17,8,8),pm,[58.3,g+4,-11.5],trfP);mw(box(.08,.08,2.2),M(0x8a6a44),[58.3,g+7.5,-11.5],trfP);[-.9,0,.9].forEach(k=>mw(cyl(.04,.04,.3,6),ins(),[58.3,g+7.7,-11.5+k],trfP));
+ mw(cyl(.5,.5,1.0,18),M(0x6f7c86,{metalness:.4,roughness:.5}),[59.0,g+5.7,-11.5],trfP);mw(cyl(.5,.5,.1,18),M(0x4a525a),[59.0,g+6.25,-11.5],trfP);[-.3,0,.3].forEach(k=>mw(cyl(.05,.07,.45,8),porc(),[59.0,g+6.5,-11.5+k],trfP));[-.5,.5].forEach(k=>mw(cyl(.06,.06,.5,8),M(0xd9482b),[58.7,g+6.6,-11.5+k],trfP));
+ claim(trfP,trfP)}
+const TOPY=H(58.3,-11.5)+7.7;
+
+/* ---------- 13 distribusi ke desa ---------- */
+const dP=part('dist','Jaringan distribusi & rumah desa','Dari trafo, kawat 20 kV dialirkan lewat tiang sepanjang jalan menuju desa. Trafo distribusi di tiang menurunkan tegangan menjadi 220 V, lalu kabel masuk ke rumah melewati kWh meter. Karena kapasitasnya kecil, PLTMH melayani puluhan sampai ratusan rumah dan sering dikelola oleh warga desa sendiri. Atur debit air untuk melihat lampu rumah berubah.',[105,0,-13],[100,3,-14,52,.5,.3]);
+{const PX=[58.3,71.3,84.3,97.3,110.3,123.3],poles=PX.slice(1);
+ {const rp=[],ri=[];for(let x=54,i=0;x<=126;x+=2,i++){[-12.2,-10.5,-8.8].forEach(z=>rp.push(x,H(x,z)+.07,z));if(i){const a=(i-1)*3;for(let j=0;j<2;j++){ri.push(a+j,a+j+1,a+j+3,a+j+1,a+j+4,a+j+3)}}}
+  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setIndex(ri);rg.computeVertexNormals();const rm=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x8a7f6c,roughness:1,side:THREE.DoubleSide}));rm.receiveShadow=true;root.add(rm)}
+ const tops=[];PX.forEach((x,i)=>{if(i==0){tops.push(TOPY);return}tops.push(pole(dP,x,POLEZ,6.4,1.9))});
+ const tpx=(x,k)=>[x,0,0];
+ wire([58.3,TOPY+.2,-11.5-.9],[PX[1],tops[1]+.2,POLEZ-.7],6,.8,dP);wire([58.3,TOPY+.2,-11.5],[PX[1],tops[1]+.2,POLEZ],6,.8,dP);wire([58.3,TOPY+.2,-11.5+.9],[PX[1],tops[1]+.2,POLEZ+.7],6,.8,dP);
+ for(let i=1;i<PX.length-1;i++)[-.7,0,.7].forEach(k=>wire([PX[i],tops[i]+.2,POLEZ+k],[PX[i+1],tops[i+1]+.2,POLEZ+k],5,.7,dP));
+ {const g=H(97.3,POLEZ);mw(cyl(.4,.4,.9,16),M(0x6f7c86,{metalness:.4}),[98.1,g+5.3,POLEZ],dP);mw(cyl(.4,.4,.08,16),M(0x4a525a),[98.1,g+5.78,POLEZ],dP)}
+ function house(x,z,wc,rc,ry){const h=new THREE.Group();h.position.set(x-dP.position.x,1.2,z-dP.position.z);h.rotation.y=ry;h.scale.setScalar(1.8);dP.add(h);const wm=M(wc,{roughness:.9});
+  mk(box(1.55,.1,1.35),conc(),[0,.05,0],h);mk(box(1.3,.75,1.1),wm,[0,.475,0],h);
+  const sh=new THREE.Shape();sh.moveTo(-.65,0);sh.lineTo(.65,0);sh.lineTo(0,.45);mk(new THREE.ExtrudeGeometry(sh,{depth:1.1,bevelEnabled:false}),wm,[0,.85,-.55],h);
+  [-1,1].forEach(s=>mk(box(.95,.05,1.4),M(rc,{roughness:.8}),[s*.33,1.1,0],h).rotation.z=-s*.6);mk(box(.3,.52,.05),M(0x6b4423),[0,.36,.56],h);mk(box(.12,.16,.05),M(0x9aa3a8),[.3,.5,.575],h);
+  [-.42,.42].forEach(xx=>{mk(box(.36,.34,.04),wh(),[xx,.55,.56],h);const gm=M(0xffe9a8);gm.emissive.setHex(0xffb800);gm.userData.k=1;glow.push(gm);mk(box(.28,.26,.05),gm,[xx,.55,.57],h)})}
+ [[90,-17.5,0xf0e2c8,0xb5532f],[97,-17.5,0xcfe0c0,0x7a3e2a],[104,-17.5,0xe8c9a8,0xb5532f],[111,-17.5,0xd9e4ee,0x6d7a82],[118,-17.5,0xf3d9d0,0xb5532f],
+  [93.5,-24,0xe8c9a8,0x7a3e2a],[107.5,-24,0xf0e2c8,0xb5532f],[121.5,-24,0xcfe0c0,0x7a3e2a]].forEach(a=>{house(a[0],a[1],a[2],a[3],0);if(a[1]>-20){const j=poles.reduce((b,p,k)=>Math.abs(p-a[0])<Math.abs(poles[b]-a[0])?k:b,0);wire([poles[j],tops[j+1]-.1,POLEZ],[a[0],1.2+2.2,-16.4],2,.35,dP)}});
+ claim(dP,dP)}
+/* palem & sawah */
+function palm(x,z,s){const g=H(x,z),gr=new THREE.Group();gr.position.set(x,g,z);gr.scale.setScalar(s);root.add(gr);const tm=M(0x7a5a3a);for(let i=0;i<5;i++)mk(cyl(.16-i*.01,.18-i*.01,1.3,7),tm,[Math.sin(i*.25)*.15*i,.65+i*1.2,0],gr).rotation.z=-.06*i;
+ for(let k=0;k<9;k++){const a=k/9*Math.PI*2,f=mk(box(.1,.04,2.3),M(0x2f8a3a),[Math.cos(a)*1.0+.3,6.2,Math.sin(a)*1.0],gr);f.rotation.y=-a+hz;f.rotation.x=.45}}
+[[88,-12],[100,-7],[113,-21],[125,-12],[85,-21],[119,-6],[75,-10],[63,-15]].forEach(a=>palm(a[0],a[1],1+Math.random()*.3));
+function field(x0,x1,z0,z1,wet){const w=x1-x0,d=z1-z0,g=new THREE.PlaneGeometry(w,d,10,10);g.rotateX(-hz);g.translate((x0+x1)/2,0,(z0+z1)/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i))+.12);g.computeVertexNormals();
+ const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=wet?'#6fa8c8':'#8fcf4a';x.fillRect(0,0,128,128);if(!wet){x.fillStyle='#6fb236';for(let i=0;i<128;i+=8)x.fillRect(0,i,128,4)}x.strokeStyle='#a8895a';x.lineWidth=8;x.strokeRect(0,0,128,128);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.round(w/12),Math.round(d/12));const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:wet?.2:1}));m.receiveShadow=true;root.add(m)}
+field(70,98,12,34,false);field(100,126,12,30,true);field(70,98,38,56,false);field(102,126,34,52,false);
+function car(x,z,ry,c){const g=new THREE.Group();g.position.set(x,H(x,z)+.07,z);g.rotation.y=ry;root.add(g);mk(box(2.2,.5,1),M(c,{metalness:.3,roughness:.4}),[0,.5,0],g);mk(box(1.1,.45,.9),M(0xcfe6f2,{metalness:.3,roughness:.2}),[-.1,.97,0],g);[-.7,.7].forEach(a=>[-.5,.5].forEach(b=>mk(cyl(.25,.25,.18,12),M(0x1e1e1e),[a,.25,b],g).rotation.x=hz))}
+car(70,-10.5,0,0xd23a2e);car(100,-10.5,Math.PI,0xf0f0ee);
+
+/* ---------- label ---------- */
+const lbls=[];let ln=0,lblOn=true,detail=false,xUser=false,xOn=false;
+const showInfo=(t,d)=>{$('info').innerHTML='<b>'+t+'</b>'+d;$('info').style.display='';$('bInfo').classList.add('on');$('bInfo').textContent='Keterangan: tampil'};
+function addLbl(txt,obj,off,inner,id,desc){const d=document.createElement('div');d.className='lbl';d.innerHTML='<i>'+(inner?'&bull;':++ln)+'</i>'+txt;d.onclick=()=>desc?showInfo(txt,desc):select(id);$('labels').appendChild(d);lbls.push({d,obj,off:new V3(...off),inner})}
+addLbl('Bendungan pengalih kecil',weirP,[0,4.5,0],0,'weir');addLbl('Saluran intake & saringan sampah',inP,[0,6.5,0],0,'intake');addLbl('Saluran pembawa (headrace)',headP,[0,3,0],0,'head');addLbl('Bak pengendap',sedP,[0,3.4,0],0,'sed');
+addLbl('Bak penenang (forebay)',foreP,[0,3.4,0],0,'fore');addLbl('Overflow',an(foreP,0,12.7,4.9),[0,1.2,0],0,null,'Pelimpah (overflow) di sisi bak penenang. Air berlebih melimpas lewat bagian dinding yang lebih rendah dan dialirkan turun lewat talang beton ke lereng supaya bak tidak meluap dan merusak lereng di bawahnya.');
+addLbl('Pipa pesat (penstock)',penP,[0,3.5,0],0,'pen');addLbl('Rumah pembangkit',hallP,[0,8,0],0,'hall');addLbl('Turbin kecil',turbP,[-1,-2.4,6],0,'turb');addLbl('Generator',genP,[0,-2.4,6],0,'gen');addLbl('Electronic Load Controller',elcP,[0,3.2,0],0,'elc');
+addLbl('Saluran pembuangan (tailrace)',tailP,[0,3.2,0],0,'tail');addLbl('Transformator step-up',trfP,[0,8.6,0],0,'trafo');addLbl('Jaringan distribusi skala kecil',an(dP,-22,6.4,-.2),[0,1.5,0],0,'dist');addLbl('Listrik ke desa',an(dP,2,0,-5),[0,7,0],0,'dist');
+addLbl('Sungai',an(root,22,2.5,2),[0,1.5,0],0,null,'Sungai tetap mengalir sepanjang tahun. Sebelum membangun PLTMH, debit minimum sungai diukur supaya pengambilan air tidak mengeringkan sungai di bawah bendungan pengalih.');
+[['Nosel & sudu pengarah',an(turbP,0,.5,-1.4),[0,.8,0],'x','Nosel persegi mengarahkan semburan air ke runner. Sudu pengarah di dalamnya diatur untuk mengubah debit air.'],
+['Runner crossflow',an(tshaft,0,0,0),[0,-1.5,0],'x','Drum dengan 28 sudu melengkung. Air menembus sudu dua kali, masuk dari atas dan keluar di bawah, lalu terbuang ke saluran.'],
+['Ruang buang (turbine pit)',an(root,44.2,3.2,-8.2),[0,.6,0],'x','Ruang di bawah turbin tempat air jatuh sebelum mengalir ke tailrace.'],
+['Pulley & sabuk',an(gpul,1.4,0,0),[0,1.3,0],'x','Pulley besar di poros turbin dan pulley kecil di poros generator dihubungkan sabuk, sehingga generator berputar lebih cepat daripada turbin.'],
+['Casing turbin',an(tcas,0,.9,0),[0,.5,0],'g','Rumah turbin yang mengarahkan air ke runner. Saat transparan, drum bersudu terlihat.'],
+['Poros utama',an(tshaft,0,0,0),[0,-1.3,0],'g','Poros turbin meneruskan putaran lewat pulley dan sabuk ke generator.'],
+['Rotor magnet',an(rotor,0,0,0),[0,-1.1,0],'g','Delapan kutub magnet utara (biru) dan selatan (merah) berselang-seling dan berputar bersama poros.'],
+['Kumparan stator (tembaga)',an(stat,0,.76,0),[0,.3,0],'g','Kumparan yang diam. Medan magnet yang berputar memotong kumparan sehingga timbul arus bolak-balik (hukum Faraday).'],
+['Casing generator',an(hous,0,1.0,0),[0,.7,0],'g','Rumah generator dari baja yang melindungi bagian dalam dan membantu mendinginkan lilitan, memiliki kotak terminal untuk keluaran listrik.'],
+['Eksiter',an(exc,1.65,.35,0),[0,.2,0],'g','Penghasil arus searah kecil untuk elektromagnet rotor. Mengatur eksiter berarti mengatur tegangan keluaran generator.']].forEach(a=>addLbl(a[0],a[1],a[2],a[3],a[3]=='g'?'gen':'turb',a[4]));
+
+/* ---------- mode transparan ---------- */
+function applyShells(){regs.forEach(s=>{let o=s.b;if(xOn&&s.x!=null)o=Math.min(o,s.x);if(detail&&s.d!=null)o=Math.min(o,s.d);s.m.transparent=o<1;s.m.opacity=o;s.m.depthWrite=o>=1;s.m.needsUpdate=true})}
+const AUTOX=['turb','tail','elc'];
+function updX(){xOn=xUser||AUTOX.indexOf(sel)>=0;applyShells();$('bX').classList.toggle('on',xOn);$('bX').textContent='Tampak dalam: '+(xOn?'nyala':'mati')}
+
+/* ---------- interaksi ---------- */
+let yaw=.55,pitch=.3,zoom=120,yawG=.55,pitchG=.3,zoomG=innerWidth<innerHeight?240:120;const tgt=new V3(32,8,-8),tgtG=tgt.clone();let sel=null,moved=0,lx=0,ly=0,pd=0;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const cv=$('c'),ptr=new Map(),pdist=()=>{const a=[...ptr.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);lx=e.clientX;ly=e.clientY;moved=0;if(ptr.size==2)pd=pdist()});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const d=pdist();zoomG=Math.min(330,Math.max(3,zoomG*pd/d));pd=d;moved=99;return}
+ const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){yawG+=dx*.008;pitchG=Math.min(1.45,Math.max(.02,pitchG+dy*.005))}});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(moved<6&&ptr.size==0)onPick(e)});cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomG=Math.min(330,Math.max(3,zoomG*(1+e.deltaY*.001)))},{passive:false});
+const ray=new THREE.Raycaster();
+function onPick(e){ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),cam);const h=ray.intersectObjects(pk).find(h=>h.object.userData.part);if(h)select(h.object.userData.part.userData.id)}
+const bsc=p=>p.userData.s||1;
+function select(id,fly){if(sel){parts[sel].scale.setScalar(bsc(parts[sel]));parts[sel].traverse(o=>o.material&&o.material.emissive&&!o.material.userData.k&&o.material.emissive.setHex(0))}
+ sel=id;const p=parts[id];p.traverse(o=>{if(o.material&&o.material.emissive&&!o.material.userData.k)o.material.emissive.setHex(0x333300)});showInfo(p.userData.name,p.userData.desc);updX();
+ document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.id==id));
+ if(fly&&!detail){const f=p.userData.f;tgtG.set(f[0],f[1],f[2]);zoomG=f[3]*(innerWidth<innerHeight?1.7:1);if(f[4]!=null){yawG=f[4];pitchG=f[5]}}}
+Object.values(parts).forEach(p=>{const b=document.createElement('button');b.textContent=p.userData.name.split(' (')[0];b.dataset.id=p.userData.id;b.onclick=()=>select(p.userData.id,true);$('chips').appendChild(b)});
+const order=Object.keys(parts);let stp=-1,flowOn=true,ex=0,exG=0,saved=null;
+$('bStep').onclick=e=>{stp=(stp+1)%order.length;if(detail)setDetail(false);select(order[stp],true);e.target.textContent='Langkah '+(stp+1)+'/'+order.length+' ▶'};
+$('bFlow').onclick=e=>{flowOn=!flowOn;e.target.classList.toggle('on',flowOn);e.target.textContent='Aliran air & listrik: '+(flowOn?'nyala':'mati')};
+$('bLbl').onclick=e=>{lblOn=!lblOn;e.target.classList.toggle('on',lblOn);e.target.textContent='Label: '+(lblOn?'tampil':'sembunyi')};
+$('bInfo').onclick=e=>{const s=$('info').style.display==='none';$('info').style.display=s?'':'none';e.target.classList.toggle('on',s);e.target.textContent='Keterangan: '+(s?'tampil':'sembunyi')};
+$('bX').onclick=()=>{xUser=!xUser;updX()};
+function setDetail(on){if(on===detail)return;detail=on;applyShells();$('bDet').classList.toggle('on',on);$('bDet').textContent=on?'Tutup detail generator':'Detail generator';
+ if(on){saved={yawG,pitchG,zoomG,t:tgtG.clone()};tgtG.set(48.5,AX+.4,MZ);zoomG=innerWidth<innerHeight?20:10.5;yawG=.45;pitchG=.2;select('gen')}
+ else{exG=0;$('bExp').classList.remove('on');if(saved){yawG=saved.yawG;pitchG=saved.pitchG;zoomG=saved.zoomG;tgtG.copy(saved.t)}}}
+$('bDet').onclick=()=>setDetail(!detail);
+$('bExp').onclick=e=>{exG=exG?0:1;e.target.classList.toggle('on',!!exG);if(exG)setDetail(true)};
+const hud=()=>{const v=+$('irr').value,Q=v/1000*200,P=9.81*(Q/1000)*18*.6;$('vt').textContent='Debit '+Q.toFixed(0)+' L/s · head 18 m · '+P.toFixed(1).replace('.',',')+' kW · ≈'+Math.round(P/.45)+' rumah'};
+$('irr').oninput=hud;hud();select('weir',true);
+
+/* ---------- aliran air utama (sungai & saluran) ---------- */
+flow([[-60,POOL+.15,-1.5],[-52,POOL+.15,-3.6],cw(0,-.8,13.65,4.0),cw(0,-.8,13.4,1.5),cw(0,0,13.35,0),cw(20,0,13.35,0),cw(34,0,13.35,0),cw(43,0,13.35,0),cw(52,0,13.35,0),cw(UF-5,0,13.4,0),cw(UF,0,13.4,0),cw(UF,4.2,12.9,0),cw(UF,6,12.6,0)],{col:0xcfeeff,speed:.12,n:22,dr:.24,tube:false});
+flow(PEN.slice(1),{col:0xcfeeff,speed:.3,n:12,dr:.3,tube:false});
+[-1.4,1.4].forEach(o=>{const pts=[];for(let x=-42;x<=120;x+=8)pts.push([x,yr(x)+.16,rz(x)+o]);flow(pts,{col:0xffffff,speed:.2,n:20,dr:.22,tube:false})});
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock(),vt=new V3(),sunOff=new V3(-40,75,55);
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,f=+$('irr').value/1000,act=flowOn&&f>0;
+ yaw+=(yawG-yaw)*.1;pitch+=(pitchG-pitch)*.1;zoom+=(zoomG-zoom)*.1;tgt.lerp(tgtG,.1);
+ cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pitch)*zoom,tgt.y+Math.sin(pitch)*zoom,tgt.z+Math.cos(yaw)*Math.cos(pitch)*zoom);cam.lookAt(tgt);
+ sun.target.position.copy(tgt);sun.position.copy(tgt).add(sunOff);
+ ex+=(exG-ex)*.08;hous.position.y=ex*2.0;rotor.position.x=ex*1.9;exc.position.x=ex*3.0;tcas.position.y=ex*1.7;
+ if(act){const w=dt*(.6+f*7);tshaft.rotation.x+=w;gpul.rotation.x+=w*2.3;rotor.rotation.x+=w*2.3;exc.rotation.x+=w*2.3}
+ wats.forEach((w,i)=>{w.offset.x-=dt*(i<2?.3:.18)*(act?1:.2)});
+ flows.forEach(fw=>fw.dots.forEach(o=>{o.d.visible=flowOn&&f>0;if(o.d.visible){o.t=(o.t+dt*fw.speed*(.3+f*1.2)*.5)%1;o.d.position.copy(fw.c.getPoint(o.t))}}));
+ pl.forEach(q=>{const a=q.p.geometry.attributes.position;for(let i=0;i<q.n;i++){const u=(i/q.n+t*q.sp*(q.k?(.5+f):1))%1;a.setXYZ(i,q.x+Math.sin(u*6+i)*u*q.s,q.y+u*q.h,q.z+Math.cos(u*5+i)*u*q.s*.8)}a.needsUpdate=true;q.p.geometry.setDrawRange(0,q.k?(flowOn?Math.floor(q.n*Math.min(1,f*1.3)):0):q.n)});
+ lbls.forEach(l=>{l.obj.getWorldPosition(vt).add(l.off);vt.project(cam);const s=lblOn&&vt.z<1&&(!l.inner||(l.inner=='gen'&&detail)||(l.inner=='turb'&&(xOn||detail)));l.d.style.display=s?'':'none';if(s)l.d.style.transform='translate('+((vt.x*.5+.5)*innerWidth)+'px,'+((-vt.y*.5+.5)*innerHeight)+'px) translate(-50%,-100%)'});
+ glow.forEach((m,i)=>{m.emissiveIntensity=(.1+.7*f)*(.85+.15*Math.sin(t*2+i))*(f>0?1:.2)});
+ if(sel&&sel!='gen'&&sel!='turb'&&sel!='weir')parts[sel].scale.setScalar(bsc(parts[sel])*(1+Math.sin(t*5)*.004));
+ R.render(scene,cam)})();
+</script></body></html>

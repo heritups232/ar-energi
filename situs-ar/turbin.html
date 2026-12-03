@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turbin Air PLTMH Interaktif 3D</title>
+<style>
+:root{--ink:#1f2d33;--panel:#fbfdff;--line:#b9d2df;--acc:#1f86c7;--hot:#d98a12;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6f1f7;--panel:#22313a;--line:#44606f;--acc:#4cb4f0;--hot:#f0b73a;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e6f1f7;--panel:#22313a;--line:#44606f;--acc:#4cb4f0;--hot:#f0b73a;color-scheme:dark}
+html,body{height:100%;margin:0;background:linear-gradient(#4f9fe0 0%,#a9d3ef 52%,#dfecee 100%);color:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:5px;align-items:center;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:3px 9px 3px 3px;font-size:.7rem;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px #0003}
+.lbl i{font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:.65rem}
+.lbl.q i{background:var(--hot)}
+header{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;padding:12px 16px;pointer-events:none}
+h1{margin:0;font-size:1.25rem;font-weight:800;text-shadow:0 1px 0 #fff8}
+header p{margin:2px 0 0;font-size:.8rem;opacity:.85}
+#prin{position:fixed;left:12px;top:calc(66px + env(safe-area-inset-top,0px));background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.76rem;line-height:1.5;max-width:none;white-space:nowrap;pointer-events:none}
+#prin b{display:block;font-size:.8rem;margin-bottom:3px}
+#prin span{display:flex;gap:6px;align-items:center}
+#prin i{font-style:normal;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:.65rem;font-weight:800;color:#fff;flex:none}
+@media (max-width:760px){#prin{font-size:.66rem;padding:6px 9px;line-height:1.4;top:calc(60px + env(safe-area-inset-top,0px))}#prin i{width:15px;height:15px;font-size:.58rem}}
+#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+#info{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.86rem;line-height:1.45;max-height:34vh;overflow:auto}
+#info b{display:block;font-size:1rem;margin-bottom:2px}
+#info ol,#info ul{margin:4px 0 0;padding-left:18px}
+.bar2{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:4px 0;font-size:.62rem;font-weight:700;color:#fff}
+.bar2 span{display:grid;place-items:center;white-space:nowrap;overflow:hidden}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+button{font:inherit;font-size:.8rem;font-weight:600;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.q{border-color:var(--hot)}button.q.on{background:var(--hot);border-color:var(--hot);color:#fff}
+#tools{position:fixed;right:12px;top:calc(60px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-height:calc(100% - 250px);overflow-y:auto;padding:2px}
+#wl{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px;font-size:.78rem;font-weight:600;display:flex;flex-direction:column;gap:4px;min-width:190px;max-width:270px}
+#wl input{width:100%;accent-color:var(--acc)}
+</style></head><body>
+<canvas id="c"></canvas><div id="labels"></div>
+<header><h1>Turbin air PLTMH: dari air jadi putaran</h1><p>Geser untuk memutar model, cubit atau scroll untuk zoom, ketuk bagian untuk detail.</p></header>
+<div id="prin"><b>Prinsip kerja turbin air PLTMH</b>
+<span><i style="background:#2f9bd8">1</i>Energi potensial (bak penenang)</span>
+<span><i style="background:#2fb7c9">2</i>Energi kinetik (nosel dan pancaran air)</span>
+<span><i style="background:#7a8a96">3</i>Energi mekanik (runner dan poros)</span></div>
+<div id="tools">
+<label id="wl"><span id="vt"></span><input type="range" id="irr" min="0" max="1000" step="50" value="700" aria-label="Debit air"></label>
+<button id="bQ1" class="q">Air menumbuk sudu</button>
+<button id="bQ2" class="q">Jejak putaran ▶</button>
+<button id="bQ3" class="q">Perubahan energi</button>
+<button id="bPrin" class="on">Prinsip kerja: tampil</button>
+<button id="bLbl" class="on">Label: tampil</button>
+<button id="bInfo" class="on">Keterangan: tampil</button>
+<button id="bFlow" class="on">Aliran air: nyala</button>
+<button id="bSpin" class="on">Putaran turbin: jalan</button>
+<button id="bX" class="on">Casing: transparan</button>
+<button id="bExp">Bongkar casing</button>
+</div>
+<div id="bar"><div id="info"></div><div id="chips"></div></div>
+<script src="ar/three.min.js"></script>
+<script src="ar/ar-core.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const hz=Math.PI/2,V3=THREE.Vector3;
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,400);
+scene.fog=new THREE.Fog(0xcfe2ee,90,260);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d9a7c,.95));
+const sun=new THREE.DirectionalLight(0xfff2dc,.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:24,bottom:-24,near:1,far:120});sun.shadow.bias=-.0006;sun.position.set(-18,34,24);scene.add(sun);
+const root=new THREE.Group();scene.add(root);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+const box=(x,y,z)=>new THREE.BoxGeometry(x,y,z),cyl=(a,b,h,n=20)=>new THREE.CylinderGeometry(a,b,h,n);
+const mk=(g,m,p,par,s)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(s)o.scale.set(...s);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+const pk=[],parts={},flows=[],mats={};
+const claim=(o,id)=>{o.userData.part=id;pk.push(o)};
+function stex(a,b,n,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,256,256);for(let i=0;i<n;i++){x.fillStyle=b[i%b.length];x.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
+function ctex(rx,ry,base){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<1600;i++){x.fillStyle='rgba('+(110+Math.random()*60|0)+','+(106+Math.random()*60|0)+','+(98+Math.random()*50|0)+','+(Math.random()*.2).toFixed(2)+')';x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*5,1+Math.random()*5)}x.strokeStyle='rgba(55,52,46,.4)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();x.moveTo(0,i*64+1);x.lineTo(256,i*64+1);x.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+function wTex(rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#3a8fc2';x.fillRect(0,0,256,256);for(let i=0;i<240;i++){x.strokeStyle='rgba(255,255,255,'+(.05+Math.random()*.14).toFixed(2)+')';x.lineWidth=1+Math.random()*2;x.beginPath();const px=Math.random()*220,py=Math.random()*256;x.moveTo(px,py);x.quadraticCurveTo(px+10,py-3,px+22+Math.random()*12,py);x.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const wats=[],wM=(rx,ry,o)=>{const t=wTex(rx,ry);wats.push(t);return new THREE.MeshStandardMaterial({color:0xffffff,map:t,roughness:.15,metalness:.2,transparent:true,opacity:o})};
+const S=2.4,AXY=3.63,W=p=>[p[0]*S,AXY+p[1]*S,p[2]*S];
+
+/* ---------- lingkungan: lantai rumah pembangkit, ruang buang, dinding ---------- */
+mk(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({map:stex('#8fa86b',['#7d9a5c','#9bb778','#85a26a','#a2bb7e'],3000,40,40),roughness:1}),[0,0,0],root,null).rotation.x=-hz;
+const conc=()=>M(0xffffff,{map:ctex(.3,.3,'#bdb9ae'),roughness:1});
+mk(box(34,1.2,6.5),conc(),[0,.8,-7.25],root);mk(box(12.6,1.2,14),conc(),[-9.7,.8,3],root);mk(box(12.6,1.2,14),conc(),[9.7,.8,3],root);mk(box(7,.2,14),conc(),[0,.1,3],root);
+mk(box(34,9,.8),M(0xffffff,{map:stex('#e9e4d6',['#ddd7c6','#f2eee2'],1200,4,2),roughness:.9}),[0,5.9,-10.8],root);
+[-12,12].forEach(x=>mk(box(1.2,9,1.2),conc(),[x,5.9,-10.2],root));
+mk(box(34,.5,.9),M(0x6a2a1a),[0,10.6,-10.8],root);
+const pitW=mk(box(7,.05,14),wM(1.5,3,.88),[0,.9,3],root);pitW.castShadow=false;
+mk(box(.3,.9,14),conc(),[-3.65,.75,3],root);mk(box(.3,.9,14),conc(),[3.65,.75,3],root);
+
+/* ---------- turbin ---------- */
+const T=new THREE.Group();T.position.set(0,AXY,0);T.scale.setScalar(S);root.add(T);
+const rot=new THREE.Group(),gpul=new THREE.Group(),casG=new THREE.Group(),genG=new THREE.Group();T.add(rot,gpul,casG,genG);
+const brM=()=>M(0xc19a3a,{metalness:.75,roughness:.3});
+const bladeMesh=[],bladeMat=[],discMat=[brM(),brM()],hubMat=M(0x9a7a2a,{metalness:.75,roughness:.35}),shaftMat=M(0xb7bec4,{metalness:.8,roughness:.25}),pulMat=M(0x2f3a42,{metalness:.6}),rimMat=M(0xd9482b),beltMat=M(0x1a1a1a,{roughness:.9}),gpulMat=M(0x2f3a42,{metalness:.6}),grimMat=M(0xd9482b);
+for(let i=0;i<28;i++){const a=i/28*Math.PI*2,m=brM(),b=mk(box(2.2,.05,.3),m,[0,Math.cos(a)*.82,Math.sin(a)*.82],rot);b.rotation.x=a+.55;b.userData.a=a;bladeMesh.push(b);bladeMat.push(m);claim(b,'blade')}
+[-1.1,1.1].forEach((x,i)=>{const d=mk(cyl(.95,.95,.06,32),discMat[i],[x,0,0],rot);d.rotation.z=hz;claim(d,'disc');const h=mk(cyl(.3,.3,.16,20),hubMat,[x*1.12,0,0],rot);h.rotation.z=hz;claim(h,'disc');
+ for(let k=0;k<6;k++){const a=k/6*Math.PI*2;mk(new THREE.SphereGeometry(.03,6,6),M(0x555d63,{metalness:.7}),[x*1.12+(x>0?.08:-.08),Math.cos(a)*.22,Math.sin(a)*.22],rot)}
+ mk(new THREE.TorusGeometry(.86,.02,6,40),M(0x9a7a2a,{metalness:.7}),[x+(x>0?.035:-.035),0,0],rot).rotation.y=hz});
+const sh=mk(cyl(.09,.09,5.9,14),shaftMat,[1.3,0,0],rot);sh.rotation.z=hz;claim(sh,'shaft');
+const pul=mk(cyl(.8,.8,.45,32),pulMat,[2.2,0,0],rot);pul.rotation.z=hz;claim(pul,'pul');const rim=mk(new THREE.TorusGeometry(.8,.04,6,32),rimMat,[2.2,0,0],rot);rim.rotation.y=hz;claim(rim,'pul');
+const gp=mk(cyl(.35,.35,.4,20),gpulMat,[3.8,0,0],gpul);gp.rotation.z=hz;claim(gp,'pul');const gr=mk(new THREE.TorusGeometry(.35,.03,6,20),grimMat,[3.8,0,0],gpul);gr.rotation.y=hz;mk(cyl(.07,.07,1.1,10),shaftMat,[4.3,0,0],gpul).rotation.z=hz;
+const belt1=mk(box(1.66,.03,.3),beltMat,[3.0,.575,0],T),belt2=mk(box(1.66,.03,.3),beltMat,[3.0,-.575,0],T);belt1.rotation.z=-.274;belt2.rotation.z=.274;claim(belt1,'pul');claim(belt2,'pul');
+/* bantalan */
+[-1.65,1.45].forEach(x=>{mk(box(.5,.5,1.0),M(0x6b7580),[x,-.68,0],T);mk(cyl(.22,.22,.5,16),M(0x59656f,{metalness:.6}),[x,0,0],T).rotation.z=hz;mk(box(.3,.38,.5),M(0x59656f,{metalness:.6}),[x,-.3,0],T)});
+/* casing, nosel, sudu pengarah */
+const casM=new THREE.MeshStandardMaterial({color:0x4f7d99,metalness:.5,roughness:.4,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
+const cas=mk(new THREE.CylinderGeometry(1.12,1.12,2.5,40,1,true),casM,[0,0,0],casG);cas.rotation.z=hz;claim(cas,'cas');
+const noz=mk(box(2.4,.9,1.3),casM,[0,.45,-1.45],casG);claim(noz,'noz');
+const gvM=M(0xe0a42a,{metalness:.5,roughness:.4});const gv=mk(box(2.3,.5,.05),gvM,[0,.2,-1.05],casG);gv.rotation.x=.7;claim(gv,'noz');
+mk(new THREE.TorusGeometry(1.12,.04,8,40),M(0x3d5f78,{metalness:.5}),[-1.25,0,0],casG).rotation.y=hz;mk(new THREE.TorusGeometry(1.12,.04,8,40),M(0x3d5f78,{metalness:.5}),[1.25,0,0],casG).rotation.y=hz;
+/* pipa pesat */
+const penM=M(0x3f6f8f,{metalness:.5,roughness:.4,transparent:true,opacity:.6,depthWrite:false});
+{const pen=new THREE.Mesh(cyl(.55,.55,3.4,24),penM);pen.position.set(0,.5,-3.8);pen.rotation.x=hz;pen.castShadow=true;T.add(pen);claim(pen,'pen');
+ const fl=new THREE.Mesh(new THREE.TorusGeometry(.62,.07,8,28),M(0x1d3445,{metalness:.5}));fl.position.set(0,.5,-2.2);T.add(fl);claim(fl,'pen');
+ const fl2=fl.clone();fl2.position.z=-4.2;T.add(fl2);claim(fl2,'pen');
+ const sup=new THREE.Mesh(box(1.2,.9,.8),conc());sup.position.set(0,-.25,-3.2);sup.castShadow=true;T.add(sup)}
+/* generator (sederhana) */
+{const gM=M(0x2f6f9a,{metalness:.5,roughness:.4}),g=mk(cyl(.95,.95,2.2,36),gM,[5.5,0,0],genG);g.rotation.z=hz;claim(g,'gen');[4.4,6.6].forEach(x=>{const c=mk(cyl(1,1,.08,36),M(0x1f4a68,{metalness:.5}),[x,0,0],genG);c.rotation.z=hz});
+ mk(box(.7,.35,.7),M(0x888f95),[5.5,1.1,0],genG);[-.8,.8].forEach(x=>mk(box(.8,.14,1.5),M(0x6b7580),[5.5+x,-.88,0],genG))}
+/* pancaran air */
+const jetM=new THREE.MeshStandardMaterial({color:0x6fcaff,emissive:0x1f86c7,emissiveIntensity:.5,transparent:true,opacity:.5,depthWrite:false});
+const jet=mk(box(2.2,.5,.55),jetM,[0,.28,-.98],T);jet.rotation.x=.38;jet.castShadow=false;
+
+/* ---------- penanda: zona sudu masuk (tahap 1) & keluar (tahap 2), arah putaran ---------- */
+const deg=Math.PI/180,ZIN=[-105*deg,-35*deg],ZOUT=[95*deg,170*deg];
+function arc(a0,a1,col,r,x0,w){const g=new THREE.Group();g.position.set(x0,0,0);g.rotation.y=-hz;T.add(g);const t=new THREE.Mesh(new THREE.TorusGeometry(r,.045,8,40,a1-a0),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9}));t.rotation.z=hz-a1;g.add(t);return g}
+const arcIn=[-1.3,1.3].map(x=>arc(ZIN[0],ZIN[1],0xffb000,1.05,x)),arcOut=[-1.3,1.3].map(x=>arc(ZOUT[0],ZOUT[1],0x19c3e8,1.05,x));
+const zoneG=new THREE.Group();T.add(zoneG);arcIn.concat(arcOut).forEach(g=>{T.remove(g);zoneG.add(g)});
+const hit=new THREE.Group();T.add(hit);
+{const sp=new THREE.Mesh(new THREE.SphereGeometry(.14,14,10),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.85}));sp.position.set(0,.34,-.9);hit.add(sp);hit.userData.sp=sp;
+ const ar=new THREE.Mesh(new THREE.ConeGeometry(.17,.5,16),new THREE.MeshBasicMaterial({color:0xff3b30}));ar.position.set(0,.58,-1.38);ar.rotation.x=hz+.3;hit.add(ar);const st=new THREE.Mesh(cyl(.05,.05,.6,8),new THREE.MeshBasicMaterial({color:0xff3b30}));st.position.set(0,.62,-1.72);st.rotation.x=hz+.3;hit.add(st)}
+const dirG=new THREE.Group();T.add(dirG);const dirDots=[];
+{const R0=1.45,x0=-2.35,a0=-60*deg,a1=200*deg,pts=[];for(let k=0;k<=24;k++){const a=a0+(a1-a0)*k/24;pts.push(new V3(x0,Math.cos(a)*R0,Math.sin(a)*R0))}
+ const cu=new THREE.CatmullRomCurve3(pts),tb=new THREE.Mesh(new THREE.TubeGeometry(cu,48,.05,8,false),new THREE.MeshBasicMaterial({color:0xff7a1a}));dirG.add(tb);
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(.16,.4,14),new THREE.MeshBasicMaterial({color:0xff7a1a}));const e=pts[24],tg=new V3(0,-Math.sin(a1),Math.cos(a1));cone.position.copy(e);cone.quaternion.setFromUnitVectors(new V3(0,1,0),tg);dirG.add(cone);
+ for(let k=0;k<6;k++){const d=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xffe08a}));dirG.add(d);dirDots.push({d,t:k/6})}dirG.userData.cu=cu}
+zoneG.visible=hit.visible=dirG.visible=false;
+
+/* ---------- aliran air ---------- */
+function flow(pts,col,speed,n,r){const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...W(p))),false,'centripetal'),dots=[];for(let i=0;i<n;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(r*S,8,8),new THREE.MeshBasicMaterial({color:col}));root.add(d);dots.push({d,t:i/n})}flows.push({c,dots,speed})}
+[-.7,0,.7].forEach(dx=>{const P=p=>[p[0]+dx,p[1],p[2]];
+ flow([[0,.5,-6.6],[0,.5,-3.6],[0,.45,-1.6],[0,.38,-1.0],[0,.18,-.82],[0,-.05,-.25],[0,-.2,.35],[0,-.5,.82],[0,-.9,1.1],[0,-1.4,1.3]].map(P),0xcfeeff,.3,8,.06);
+ flow([[0,-1.6,1.3],[0,-1.75,2.6],[0,-1.8,4.2]].map(P),0xcfeeff,.3,2,.06)});
+
+/* ---------- bagian yang bisa dipilih ---------- */
+const PD={
+ pen:['Pipa pesat (penstock)','Pipa baja yang mengalirkan air dari bak penenang. Di sini energi potensial air (beda tinggi sekitar 18 m) berubah menjadi tekanan dan kecepatan. Air masuk ke turbin lewat nosel.',[0,4.9,-8,15]],
+ noz:['Nosel dan sudu pengarah','Nosel berpenampang persegi mengubah tekanan air menjadi pancaran berkecepatan tinggi, sekitar 18 m/s. Sudu pengarah (kuning) mengatur debit dan mengarahkan pancaran supaya mengenai sudu runner dengan sudut yang tepat.',[0,4.6,-3.6,10]],
+ cas:['Casing turbin','Rumah turbin dari baja yang mengarahkan air ke runner dan menahan percikan. Dibuat transparan agar bagian dalamnya terlihat. Tombol Bongkar casing mengangkatnya.',[0,AXY,0,13]],
+ blade:['Sudu runner (28 buah)','Dua puluh delapan sudu melengkung dipasang di antara dua piringan. Sudu masuk (di busur atas, dekat nosel) adalah bagian yang pertama kali ditumbuk pancaran air. Air lalu melewati rongga drum dan menumbuk sudu lagi di sisi bawah sebelum jatuh ke saluran buang.',[0,AXY,0,8.5]],
+ disc:['Piringan ujung dan hub','Dua piringan menjepit semua sudu pada kedua ujungnya. Gaya yang diterima sudu diteruskan lewat piringan ke hub, lalu ke poros. Hub dibaut ke piringan dan dikunci ke poros.',[-2.7,AXY,0,9]],
+ shaft:['Poros utama','Poros baja menembus runner dan ditopang dua bantalan. Poros menerima torsi dari piringan dan meneruskannya ke pulley turbin.',[4.5,AXY,0,12]],
+ pul:['Pulley dan sabuk','Pulley besar di poros turbin dan pulley kecil di poros generator dihubungkan sabuk. Karena diameternya lebih kecil, pulley generator berputar lebih cepat sehingga generator mencapai putaran kerjanya.',[7.5,AXY,0,10]],
+ gen:['Generator','Generator mengubah energi mekanik dari poros menjadi energi listrik. Bagian ini dibahas terperinci pada AR generator PLTMH.',[13.2,AXY,0,12]]
+};
+Object.keys(PD).forEach(id=>{const g=new THREE.Group();T.add(g);g.userData={id,name:PD[id][0],desc:PD[id][1],f:PD[id][2]};parts[id]=g});
+mats.blade=bladeMat;mats.disc=[discMat[0],discMat[1],hubMat];mats.shaft=[shaftMat];mats.pul=[pulMat,gpulMat,beltMat];mats.noz=[gvM];mats.gen=[];mats.pen=[penM];mats.cas=[];
+
+/* ---------- label ---------- */
+const lbls=[];let ln=0,lblOn=true,mode=0,stage=-1,paused=false,xOn=true,exG=0,ex=0;
+function addLbl(txt,pos,cat,id,desc){const d=document.createElement('div');d.className='lbl'+(cat?' q':'');d.innerHTML='<i>'+(cat?'&bull;':++ln)+'</i>'+txt;d.onclick=()=>id?select(id,true):showInfo(txt,desc);$('labels').appendChild(d);lbls.push({d,pos:new V3(...W(pos)),cat})}
+addLbl('Pipa pesat',[0,.9,-4.4],0,'pen');addLbl('Nosel & sudu pengarah',[0,1.15,-1.45],0,'noz');addLbl('Sudu runner',[0,-.1,.95],0,'blade');addLbl('Piringan & hub',[-1.2,.9,0],0,'disc');addLbl('Poros utama',[1.3,.2,0],0,'shaft');addLbl('Pulley & sabuk',[2.9,.95,0],0,'pul');addLbl('Generator',[5.5,1.3,0],0,'gen');addLbl('Casing turbin',[0,1.25,.4],0,'cas');
+addLbl('Ruang buang (tailrace)',[0,-1.7,2.4],0,null,'Setelah memberi energinya, air jatuh ke ruang buang di bawah turbin dan mengalir kembali ke sungai. Jumlah airnya tidak berkurang, hanya energinya yang diambil.');
+addLbl('Titik tumbukan pertama',[0,.9,-1.2],'q1',null,'Titik merah menandai tempat pancaran air pertama kali menumbuk tepi luar sudu. Sudu yang berada di busur kuning (sudu masuk) menyala emas.');
+addLbl('Sudu masuk (tahap 1)',[1.55,.9,-.55],'q1',null,'Tahap 1: air masuk dari luar ke dalam drum dan memberikan sebagian besar energinya, sekitar 70 sampai 80 persen.');
+addLbl('Sudu keluar (tahap 2)',[1.55,-.85,.7],'q1',null,'Tahap 2: air melewati rongga drum, menumbuk sudu di sisi bawah, lalu keluar dan jatuh ke saluran buang. Bagian ini memberi sisa energi, sekitar 20 sampai 30 persen.');
+addLbl('Sudu',[0,.75,-.45],'q2','blade');addLbl('Piringan ujung',[-1.4,.75,0],'q2','disc');addLbl('Poros',[3.0,.3,0],'q2','shaft');addLbl('Pulley turbin',[2.2,-1.0,0],'q2','pul');addLbl('Pulley generator',[3.8,.7,0],'q2','pul');
+addLbl('Arah putaran',[-2.35,1.55,0],'q2',null,'Berlawanan arah jarum jam bila dilihat dari sisi pulley (ujung kanan model). Sudu bagian atas bergerak ke depan (ke arah Anda) dan sudu bagian bawah bergerak ke belakang.');
+addLbl('Energi potensial dan tekanan (pipa pesat)',[0,.9,-4.4],'q3',null,'Air di bak penenang berada 18 m lebih tinggi dari turbin. Energi potensial ini menjadi tekanan di dalam pipa pesat.');
+addLbl('Energi kinetik (pancaran nosel)',[0,.95,-1.3],'q3',null,'Di nosel tekanan berubah menjadi kecepatan: v kira-kira akar (2 g H), sekitar 18 m/s. Inilah energi kinetik pancaran.');
+addLbl('Energi mekanik (runner dan poros)',[0,-.2,.2],'q3',null,'Pancaran mendorong sudu sehingga runner dan poros berputar. Energi kinetik air berubah menjadi energi mekanik putar (torsi kali kecepatan sudut).');
+addLbl('Kalor dan bunyi (rugi)',[0,-1.2,1.3],'q3',null,'Sebagian energi hilang sebagai kalor dan bunyi akibat gesekan, benturan, dan turbulensi air. Itu sebabnya efisiensi turbin tidak 100 persen.');
+addLbl('Ke generator: energi listrik',[5.5,1.3,0],'q3','gen');
+
+/* ---------- informasi ---------- */
+const showInfo=(t,d)=>{$('info').innerHTML='<b>'+t+'</b>'+d;$('info').style.display='';$('bInfo').classList.add('on');$('bInfo').textContent='Keterangan: tampil'};
+const fl=()=>(+$('irr').value)/1000;
+function eng(){const f=fl(),Q=f*200,P=9.81*(Q/1000)*18,Pm=P*.75,v=.97*Math.sqrt(2*9.81*18);return{Q,P,Pm,rug:P-Pm,v}}
+const fx=n=>n.toFixed(1).replace('.',',');
+function q1Info(){showInfo('Air menumbuk sudu','<b style="display:inline">Apa yang terjadi?</b> Air dari pipa pesat dipersempit di nosel sehingga melesat sebagai pancaran. Pancaran itu mengenai tepi luar sudu-sudu di bagian atas runner.<ul><li><b style="display:inline">Titik merah</b> menandai tempat air pertama kali menumbuk sudu.</li><li>Sudu yang sedang berada di <b style="display:inline">busur kuning</b> (sudu masuk) menyala emas. Setiap sudu yang lewat di busur ini didorong oleh air.</li><li>Setelah mendorong sudu, air tidak berhenti. Ia melewati rongga di tengah drum lalu menumbuk sudu lagi di sisi bawah (<b style="display:inline">busur biru</b>, sudu keluar) sebelum jatuh ke saluran buang.</li></ul>Karena air mendorong dua kali, turbin crossflow memanfaatkan energi air dengan baik. Sekitar 70 sampai 80 persen energinya diambil pada tumbukan pertama.<br><small>Coba tahan putaran lewat tombol Putaran turbin, lalu putar kamera dan lihat bagaimana sudu dimiringkan agar air bisa masuk dan keluar.</small>')}
+const ST=[
+ ['Pancaran menumbuk sudu masuk','Air yang bergerak cepat memiliki energi gerak. Saat menumbuk sudu, arah dan kecepatan air berubah, dan sebagai balasannya sudu mendapat dorongan (aksi dan reaksi). Sudu yang menyala emas sedang didorong air.',[0,AXY+.7,-.6,9]],
+ ['Dorongan berubah menjadi putaran','Dorongan pada sudu atas mengarah ke depan. Karena sudu terpasang pada runner yang berputar pada sumbunya, dorongan itu berubah menjadi putaran: sudu atas bergerak ke depan, sudu bawah bergerak ke belakang. Runner pun berputar berlawanan arah jarum jam bila dilihat dari sisi pulley (panah oranye). Cara kerjanya mirip kincir air yang didorong dari atas.',[-2.3,AXY,0,9]],
+ ['Sudu menyalurkan dorongan ke piringan','Dua puluh delapan sudu dijepit oleh dua piringan di kedua ujungnya. Piringan membuat semua sudu berputar bersama sebagai satu kesatuan, dan mengumpulkan dorongan dari banyak sudu menjadi satu putaran yang kuat (torsi).',[-2.7,AXY,0,8]],
+ ['Piringan memutar poros','Hub di tengah piringan dikunci ke poros, sehingga poros ikut berputar dengan arah dan kecepatan yang sama dengan runner. Poros adalah jalur keluar energi dari turbin.',[4,AXY,0,10]],
+ ['Poros memutar generator','Poros membawa pulley turbin. Sabuk meneruskan putaran ke pulley generator yang lebih kecil, sehingga generator berputar lebih cepat daripada turbin (sesuai perbandingan diameter pulley). Di sinilah energi mekanik berpindah dari turbin ke generator.',[7.5,AXY,0,10]],
+];
+function q2Info(){const s=ST[stage];showInfo('Jejak putaran, langkah '+(stage+1)+' dari '+ST.length,'<b style="display:inline">'+s[0]+'</b><br>'+s[1]+(stage==ST.length-1?'<br><br><b style="display:inline">Ringkasnya:</b> air mendorong sudu, sudu memutar piringan, piringan memutar poros, poros memutar pulley dan sabuk, lalu generator. Semuanya berputar searah, yaitu berlawanan arah jarum jam bila dilihat dari sisi pulley.':'')+'<br><small>Tekan tombol Jejak putaran lagi untuk langkah berikutnya.</small>')}
+function q3Info(){const e=eng();
+ showInfo('Perubahan bentuk energi di dalam turbin','<ol><li><b style="display:inline">Energi potensial.</b> Air di bak penenang diam, tetapi berada 18 m lebih tinggi daripada turbin. Ketinggian itu adalah energi yang tersimpan.</li><li><b style="display:inline">Tekanan.</b> Saat turun lewat pipa pesat, ketinggian itu berubah menjadi tekanan air di dalam pipa.</li><li><b style="display:inline">Energi kinetik.</b> Di nosel saluran menyempit, sehingga tekanan berubah menjadi kecepatan: air melesat sekitar '+fx(e.v)+' m/s.</li><li><b style="display:inline">Energi mekanik.</b> Pancaran mendorong sudu, sehingga runner dan poros berputar.</li><li><b style="display:inline">Kalor dan bunyi.</b> Sebagian kecil energi tidak menjadi putaran karena gesekan, benturan, dan pusaran air.</li></ol>Pada debit '+fx(e.Q)+' L/s: daya air '+fx(e.P)+' kW, daya poros '+fx(e.Pm)+' kW, rugi '+fx(e.rug)+' kW (nilai perkiraan).<div class="bar2"><span style="background:#2fb7c9;width:75%">putaran poros 75%</span><span style="background:#c0623a;width:25%">rugi 25%</span></div>Energi tidak hilang, hanya berubah bentuk. Energi putaran poros kemudian diteruskan ke generator untuk menjadi energi listrik.')}
+function hud(){const e=eng();$('vt').textContent='Debit '+fx(e.Q)+' L/s · head 18 m · daya poros '+fx(e.Pm)+' kW';if(mode==3)q3Info()}
+
+/* ---------- kamera & interaksi ---------- */
+let yaw=.65,pitch=.28,zoom=26,yawG=.65,pitchG=.28,zoomG=innerWidth<innerHeight?44:26;const tgt=new V3(2,4.2,0),tgtG=tgt.clone();let sel=null,moved=0,lx=0,ly=0,pd=0;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const cv=$('c'),ptr=new Map(),pdist=()=>{const a=[...ptr.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);lx=e.clientX;ly=e.clientY;moved=0;if(ptr.size==2)pd=pdist()});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const d=pdist();zoomG=Math.min(70,Math.max(5,zoomG*pd/d));pd=d;moved=99;return}
+ const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){yawG+=dx*.008;pitchG=Math.min(1.45,Math.max(.02,pitchG+dy*.005))}});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(moved<6&&ptr.size==0)onPick(e)});cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomG=Math.min(70,Math.max(5,zoomG*(1+e.deltaY*.001)))},{passive:false});
+const ray=new THREE.Raycaster();
+function onPick(e){ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),cam);const h=ray.intersectObjects(pk).find(h=>h.object.userData.part);if(h)select(h.object.userData.part,true)}
+function select(id,fly){sel=id;const p=parts[id];showInfo(p.userData.name,p.userData.desc);document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.id==id));
+ if(fly){const f=p.userData.f;tgtG.set(f[0],f[1],f[2]);zoomG=f[3]*(innerWidth<innerHeight?1.7:1)}}
+Object.keys(PD).forEach(id=>{const b=document.createElement('button');b.textContent=PD[id][0].split(' (')[0];b.dataset.id=id;b.onclick=()=>{setMode(0);select(id,true)};$('chips').appendChild(b)});
+function setMode(m){mode=m;stage=m==2?stage:-1;if(m!=2)stage=-1;['bQ1','bQ2','bQ3'].forEach((id,i)=>$(id).classList.toggle('on',m==i+1));zoneG.visible=hit.visible=(m==1);dirG.visible=(m==2)}
+$('bQ1').onclick=()=>{setMode(1);sel=null;document.querySelectorAll('#chips button').forEach(b=>b.classList.remove('on'));q1Info();tgtG.set(0,AXY+.3,-.4);zoomG=(innerWidth<innerHeight?1.7:1)*9.5;yawG=1.0;pitchG=.2};
+$('bQ2').onclick=()=>{if(mode!=2){setMode(2);stage=-1}stage=(stage+1)%ST.length;sel=null;document.querySelectorAll('#chips button').forEach(b=>b.classList.remove('on'));const f=ST[stage][2];tgtG.set(f[0],f[1],f[2]);zoomG=f[3]*(innerWidth<innerHeight?1.7:1);if(stage<2){yawG=1.0;pitchG=.2}q2Info();$('bQ2').textContent='Jejak putaran ('+(stage+1)+'/'+ST.length+') ▶'};
+$('bQ3').onclick=()=>{setMode(3);sel=null;document.querySelectorAll('#chips button').forEach(b=>b.classList.remove('on'));q3Info();tgtG.set(0,AXY,-1.5);zoomG=(innerWidth<innerHeight?1.7:1)*20;yawG=.9;pitchG=.25};
+$('bPrin').onclick=e=>{const p=$('prin'),s=p.style.display==='none';p.style.display=s?'':'none';e.target.classList.toggle('on',s);e.target.textContent='Prinsip kerja: '+(s?'tampil':'sembunyi')};
+$('bLbl').onclick=e=>{lblOn=!lblOn;e.target.classList.toggle('on',lblOn);e.target.textContent='Label: '+(lblOn?'tampil':'sembunyi')};
+$('bInfo').onclick=e=>{const s=$('info').style.display==='none';$('info').style.display=s?'':'none';e.target.classList.toggle('on',s);e.target.textContent='Keterangan: '+(s?'tampil':'sembunyi')};
+let flowOn=true;$('bFlow').onclick=e=>{flowOn=!flowOn;e.target.classList.toggle('on',flowOn);e.target.textContent='Aliran air: '+(flowOn?'nyala':'mati')};
+$('bSpin').onclick=e=>{paused=!paused;e.target.classList.toggle('on',!paused);e.target.textContent='Putaran turbin: '+(paused?'ditahan':'jalan')};
+$('bX').onclick=e=>{xOn=!xOn;e.target.classList.toggle('on',xOn);e.target.textContent='Casing: '+(xOn?'transparan':'solid');casM.opacity=xOn?.28:.8;casM.needsUpdate=true};
+$('bExp').onclick=e=>{exG=exG?0:1;e.target.classList.toggle('on',!!exG);if(exG){tgtG.set(0,AXY+2,0);zoomG=(innerWidth<innerHeight?1.7:1)*15}};
+$('irr').oninput=hud;hud();select('blade',true);
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock(),vt=new V3(),em=(m,h,i)=>{m.emissive.setHex(h);m.emissiveIntensity=i};
+function normA(a){a%=Math.PI*2;if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;return a}
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,f=fl(),act=flowOn&&f>0;
+ yaw+=(yawG-yaw)*.1;pitch+=(pitchG-pitch)*.1;zoom+=(zoomG-zoom)*.1;tgt.lerp(tgtG,.1);
+ cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pitch)*zoom,tgt.y+Math.sin(pitch)*zoom,tgt.z+Math.cos(yaw)*Math.cos(pitch)*zoom);cam.lookAt(tgt);
+ sun.target.position.copy(tgt);
+ ex+=(exG-ex)*.08;casG.position.y=ex*1.7;
+ let w=0;if(!paused&&f>0){w=dt*(.6+f*6);rot.rotation.x+=w;gpul.rotation.x+=w*2.3}
+ wats.forEach(a=>a.offset.x-=dt*.12*(act?1:.2));
+ jet.visible=act;jetM.opacity=.25+.35*f;jet.scale.y=.5+f*.8;
+ flows.forEach(fw=>fw.dots.forEach(o=>{o.d.visible=act;if(act){o.t=(o.t+dt*fw.speed*(.3+f*1.2)*.5)%1;o.d.position.copy(fw.c.getPoint(o.t))}}));
+ dirDots.forEach(o=>{o.t=(o.t+dt*.25)%1;o.d.position.copy(dirG.userData.cu.getPoint(o.t))});
+ /* penyalaan sudu & bagian */
+ const pul=.55+.45*Math.sin(t*5),th=rot.rotation.x;
+ Object.keys(mats).forEach(k=>mats[k].forEach(m=>em(m,0,0)));[shaftMat,hubMat,rimMat].forEach(m=>em(m,0,0));
+ if(sel&&mats[sel])mats[sel].forEach(m=>em(m,0x6a5a00,.5*pul));
+ const stg=mode==2?stage:-1;
+ bladeMesh.forEach((b,i)=>{const a=normA(b.userData.a+th),inn=a>ZIN[0]&&a<ZIN[1],out=a>ZOUT[0]&&a<ZOUT[1],m=bladeMat[i];
+  if(mode==1){if(inn)em(m,0xffb000,.55+.45*pul);else if(out)em(m,0x19c3e8,.4)}
+  else if(stg==0){if(inn)em(m,0xffb000,.55+.45*pul)}
+  else if(stg==1){em(m,0xff8a2a,.3+.3*pul)}
+  else if(stg==2||stg==3){em(m,0x444444,.2)}});
+ if(stg==2)[discMat[0],discMat[1],hubMat].forEach(m=>em(m,0xffb000,.4+.4*pul));
+ if(stg==3){em(shaftMat,0xffb000,.4+.4*pul);[discMat[0],discMat[1],hubMat].forEach(m=>em(m,0xffb000,.3))}
+ if(stg==4){em(shaftMat,0xffb000,.3);[pulMat,gpulMat,rimMat,grimMat].forEach(m=>em(m,0xffb000,.4+.4*pul));em(beltMat,0xffb000,.4+.4*pul)}
+ if(mode==1)hit.userData.sp.scale.setScalar(1+.35*Math.sin(t*6));
+ if(mode==3){em(penM,0x1f86c7,.3+.2*pul);em(gvM,0xe0a42a,.3+.2*pul)}
+ lbls.forEach(l=>{vt.copy(l.pos).project(cam);const s=lblOn&&vt.z<1&&(!l.cat||l.cat=='q'+mode);l.d.style.display=s?'':'none';if(s)l.d.style.transform='translate('+((vt.x*.5+.5)*innerWidth)+'px,'+((-vt.y*.5+.5)*innerHeight)+'px) translate(-50%,-100%)'});
+ R.render(scene,cam)})();
+</script></body></html>
